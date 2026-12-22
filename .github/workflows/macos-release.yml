@@ -10,10 +10,12 @@ on:
 permissions:
   contents: read
 
-concurrency: vrs-macos-release
+concurrency:
+  group: vrs-macos-release
+  cancel-in-progress: true
 
 jobs:
-  validate:
+  compile-mac:
     if: github.ref == 'refs/heads/main' && github.repository == 'krystalqiye-lj/VRS-Desktop-Pet'
     runs-on: macos-latest
     timeout-minutes: 10
@@ -21,13 +23,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Check Mac scripts and birthday interactions
+      - name: Compile the desktop and update scripts with macOS
         run: |
           set -euo pipefail
-          for tz in Asia/Shanghai America/Los_Angeles Pacific/Kiritimati; do
-            TZ=$tz node macos/test.cjs
-          done
-          node macos/update.test.cjs
           cd macos/payload
           for file in manager check-update; do
             cat update-core.js "$file.js" > "$RUNNER_TEMP/$file.js"
@@ -38,7 +36,7 @@ jobs:
           /bin/bash -n ../install.command
 
   publish:
-    needs: validate
+    if: github.ref == 'refs/heads/main' && github.repository == 'krystalqiye-lj/VRS-Desktop-Pet'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -47,6 +45,15 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Test the birthday calendar, captions and update prompts
+        run: |
+          set -euo pipefail
+          bash -n macos/payload/stage-update.sh
+          for file in macos/payload/*.js macos/payload/Sources/AsaiShun/*.js; do node --check "$file"; done
+          for tz in Asia/Shanghai America/Los_Angeles Pacific/Kiritimati; do
+            TZ=$tz node macos/test.cjs
+          done
+          node macos/update.test.cjs
       - name: Build from the pinned public base and verify the full payload
         run: |
           set -euo pipefail
