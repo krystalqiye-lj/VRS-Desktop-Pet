@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "repository": "krystalqiye-lj/VRS-Desktop-Pet",
+  "version": "3.2.3",
+  "platform": "macOS",
+  "architecture": "arm64",
+  "automaticCheckHours": 6,
+  "remindAfterHours": 24
+}

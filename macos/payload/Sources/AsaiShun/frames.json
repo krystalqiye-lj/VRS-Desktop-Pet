@@ -1,0 +1,732 @@
+{
+  "logicalWidth": 440,
+  "logicalHeight": 490,
+  "files": {
+    "idle": {
+      "file": "idle-original.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "blink": {
+      "file": "blink.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "sleep": {
+      "file": "sleep-original.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "lifted": {
+      "file": "lifted.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "annoyed": {
+      "file": "annoyed.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "happy": {
+      "file": "happy-original.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_snake_a": {
+      "file": "pet-snake-a.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_snake_b": {
+      "file": "pet-snake-b.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_rabbit_a": {
+      "file": "pet-rabbit-a.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_rabbit_b": {
+      "file": "pet-rabbit-b.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_spider_a": {
+      "file": "pet-spider-a.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_spider_b": {
+      "file": "pet-spider-b.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_chinchilla_a": {
+      "file": "pet-chinchilla-a.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "pet_chinchilla_b": {
+      "file": "pet-chinchilla-b.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_gaze_0": {
+      "file": "special-gaze-0.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_gaze_1": {
+      "file": "special-gaze-1.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_gaze_2": {
+      "file": "special-gaze-2.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_gaze_3": {
+      "file": "special-gaze-3.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_coax_0": {
+      "file": "special-coax-0.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_coax_1": {
+      "file": "special-coax-1.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_coax_2": {
+      "file": "special-coax-2.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_coax_3": {
+      "file": "special-coax-3.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_omamori_0": {
+      "file": "special-omamori-0.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_omamori_1": {
+      "file": "special-omamori-1.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_omamori_2": {
+      "file": "special-omamori-2.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "special_omamori_3": {
+      "file": "special-omamori-3.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family1": {
+      "file": "family1.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family2": {
+      "file": "family2.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family3": {
+      "file": "family3.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family4": {
+      "file": "family4.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family5": {
+      "file": "family5.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family6": {
+      "file": "family6.png",
+      "width": 1254,
+      "height": 1254
+    },
+    "family7": {
+      "file": "family7.png",
+      "width": 1254,
+      "height": 1254
+    }
+  },
+  "states": {
+    "idle": {
+      "asset": "idle",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.6807,
+        79.4407,
+        330.0343,
+        330.0343
+      ]
+    },
+    "half": {
+      "asset": "idle",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.6807,
+        79.4407,
+        330.0343,
+        330.0343
+      ]
+    },
+    "closed": {
+      "asset": "blink",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.1233,
+        78.8823,
+        330.3383,
+        330.3383
+      ]
+    },
+    "drowsy": {
+      "asset": "blink",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.1233,
+        78.8823,
+        330.3383,
+        330.3383
+      ]
+    },
+    "sleep": {
+      "asset": "sleep",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        41.0475,
+        72.6104,
+        341.0133,
+        341.0133
+      ]
+    },
+    "lifted": {
+      "asset": "lifted",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        7.8879,
+        64.7179,
+        402.0776,
+        402.0776
+      ]
+    },
+    "annoyed": {
+      "asset": "annoyed",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        58.8689,
+        97.704,
+        310.2192,
+        310.2192
+      ]
+    },
+    "happy": {
+      "asset": "happy",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        44.4892,
+        78.1152,
+        334.4313,
+        334.4313
+      ]
+    },
+    "pet_snake_a": {
+      "asset": "pet_snake_a",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        49.3726,
+        80.683,
+        327.6787,
+        327.6787
+      ],
+      "companion": "snake"
+    },
+    "pet_snake_b": {
+      "asset": "pet_snake_b",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        50.8682,
+        84.2795,
+        323.4659,
+        323.4659
+      ],
+      "companion": "snake"
+    },
+    "pet_rabbit_a": {
+      "asset": "pet_rabbit_a",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        42.3356,
+        87.7878,
+        320.9178,
+        320.9178
+      ],
+      "companion": "rabbit"
+    },
+    "pet_rabbit_b": {
+      "asset": "pet_rabbit_b",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.8886,
+        83.1885,
+        325.6442,
+        325.6442
+      ],
+      "companion": "rabbit"
+    },
+    "pet_spider_a": {
+      "asset": "pet_spider_a",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        54.7119,
+        95.1907,
+        308.7515,
+        308.7515
+      ],
+      "companion": "spider"
+    },
+    "pet_spider_b": {
+      "asset": "pet_spider_b",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        54.9536,
+        95.4301,
+        308.7585,
+        308.7585
+      ],
+      "companion": "spider"
+    },
+    "pet_chinchilla_a": {
+      "asset": "pet_chinchilla_a",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        74.137,
+        94.4925,
+        308.4599,
+        308.4599
+      ],
+      "companion": "chinchilla"
+    },
+    "pet_chinchilla_b": {
+      "asset": "pet_chinchilla_b",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        70.7623,
+        97.5897,
+        305.5868,
+        305.5868
+      ],
+      "companion": "chinchilla"
+    },
+    "special_gaze_0": {
+      "asset": "special_gaze_0",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.6807,
+        79.4407,
+        330.0343,
+        330.0343
+      ],
+      "special": "gaze"
+    },
+    "special_gaze_1": {
+      "asset": "special_gaze_1",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        42.764,
+        69.6123,
+        339.5877,
+        339.5877
+      ],
+      "special": "gaze"
+    },
+    "special_gaze_2": {
+      "asset": "special_gaze_2",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        43.5269,
+        70.7268,
+        338.1662,
+        338.1662
+      ],
+      "special": "gaze"
+    },
+    "special_gaze_3": {
+      "asset": "special_gaze_3",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.0534,
+        80.8844,
+        328.011,
+        328.011
+      ],
+      "special": "gaze"
+    },
+    "special_coax_0": {
+      "asset": "special_coax_0",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        49.0617,
+        80.3012,
+        328.341,
+        328.341
+      ],
+      "special": "coax"
+    },
+    "special_coax_1": {
+      "asset": "special_coax_1",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        53.386,
+        94.1149,
+        314.4229,
+        314.4229
+      ],
+      "special": "coax"
+    },
+    "special_coax_2": {
+      "asset": "special_coax_2",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        53.7951,
+        94.7906,
+        313.2159,
+        313.2159
+      ],
+      "special": "coax"
+    },
+    "special_coax_3": {
+      "asset": "special_coax_3",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        54.7641,
+        89.9782,
+        318.4107,
+        318.4107
+      ],
+      "special": "coax"
+    },
+    "special_omamori_0": {
+      "asset": "special_omamori_0",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        48.923,
+        79.5953,
+        329.3349,
+        329.3349
+      ],
+      "special": "omamori"
+    },
+    "special_omamori_1": {
+      "asset": "special_omamori_1",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        50.3844,
+        83.3418,
+        324.4244,
+        324.4244
+      ],
+      "special": "omamori"
+    },
+    "special_omamori_2": {
+      "asset": "special_omamori_2",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        50.2625,
+        85.9923,
+        322.5009,
+        322.5009
+      ],
+      "special": "omamori"
+    },
+    "special_omamori_3": {
+      "asset": "special_omamori_3",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        49.5457,
+        80.9437,
+        327.6817,
+        327.6817
+      ],
+      "special": "omamori"
+    },
+    "family1": {
+      "asset": "family1",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.5979,
+        330.0343,
+        330.0343
+      ],
+      "original": 1,
+      "duration": 550
+    },
+    "family2": {
+      "asset": "family2",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.5979,
+        330.0343,
+        330.0343
+      ],
+      "original": 3,
+      "duration": 550
+    },
+    "family3": {
+      "asset": "family3",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.5979,
+        330.0343,
+        330.0343
+      ],
+      "original": 5,
+      "duration": 470
+    },
+    "family4": {
+      "asset": "family4",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.3347,
+        330.0343,
+        330.0343
+      ],
+      "original": 9,
+      "duration": 730
+    },
+    "family5": {
+      "asset": "family5",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.5979,
+        330.0343,
+        330.0343
+      ],
+      "original": 10,
+      "duration": 420
+    },
+    "family6": {
+      "asset": "family6",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.5979,
+        330.0343,
+        330.0343
+      ],
+      "original": 11,
+      "duration": 580
+    },
+    "family7": {
+      "asset": "family7",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "dest": [
+        45.7857,
+        72.5979,
+        330.0343,
+        330.0343
+      ],
+      "original": 12,
+      "duration": 1300
+    }
+  }
+}
