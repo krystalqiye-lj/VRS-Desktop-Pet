@@ -1,0 +1,78 @@
+name: Publish VRS for macOS
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'macos/payload/update-config.json'
+      - '.github/workflows/macos-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: vrs-macos-release
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' && github.repository == 'krystalqiye-lj/VRS-Desktop-Pet'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check Mac scripts and birthday interactions
+        run: |
+          set -euo pipefail
+          for tz in Asia/Shanghai America/Los_Angeles Pacific/Kiritimati; do
+            TZ=$tz node macos/test.cjs
+          done
+          node macos/update.test.cjs
+          cd macos/payload
+          for file in manager check-update; do
+            cat update-core.js "$file.js" > "$RUNNER_TEMP/$file.js"
+            osacompile -l JavaScript -o "$RUNNER_TEMP/$file.scpt" "$RUNNER_TEMP/$file.js"
+          done
+          osacompile -l JavaScript -o "$RUNNER_TEMP/shun.scpt" Sources/AsaiShun/pet.js
+          /bin/bash -n stage-update.sh
+          /bin/bash -n ../install.command
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build from the pinned public base and verify the full payload
+        run: |
+          set -euo pipefail
+          base=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.1.zip
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/macos-v3.2.1/$base" -o "$RUNNER_TEMP/$base"
+          bash macos/build.sh "$RUNNER_TEMP/$base" "$RUNNER_TEMP/out"
+      - name: Publish a new Mac release without replacing existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' macos/payload/update-config.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="macos-v$version"
+          asset="VRS-Desktop-Pet-macOS-AppleSilicon-v$version.zip"
+          file="$RUNNER_TEMP/out/$asset"
+          test -s "$file"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Skipping."
+            exit 0
+          fi
+          gh release create "$tag" "$file" --target "$GITHUB_SHA" --latest=false \
+            --title "VRS 桌面宠物 Mac v$version" --notes-file macos/notes.md
+          hash=$(sha256sum "$file" | cut -d' ' -f1)
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" | \
+            jq -e --arg asset "$asset" --arg digest "sha256:$hash" \
+            '(.draft == false and .prerelease == false) and any(.assets[]; .state == "uploaded" and .name == $asset and .digest == $digest)'
