@@ -1,5 +1,5 @@
 #!/bin/bash
-# VRS Desktop Pet macOS Apple Silicon v3.2.3 single-package release installer
+# VRS Desktop Pet macOS Apple Silicon v3.2.4 single-package release installer
 set -euo pipefail
 
 fail(){ echo ""; echo "安装失败：$1" >&2; read -r -p "按回车关闭。" || true; exit 1; }
@@ -46,7 +46,7 @@ for frame in family1 family2 family3 family4 family5 family6 family7; do
   [[ -s "$sources/AsaiShun/assets/$frame.png" ]] || fail "浅井骏的全家福画面缺失，请重新完整解压。"
 done
 
-echo "正在构建 VRS Desktop Pet v3.2.3……"
+echo "正在构建 VRS Desktop Pet v3.2.4……"
 built="$tmp/VRS Desktop Pet.app"
 /bin/cat "$src/update-core.js" "$src/manager.js" > "$tmp/manager.js"
 /usr/bin/osacompile -l JavaScript -s -o "$built" "$tmp/manager.js"
@@ -76,7 +76,7 @@ he_app="$built/Contents/Helpers/HeYe.app"
 /usr/bin/ditto "$sources/HeYe/wolf-parts" "$he_app/Contents/Resources/wolf-parts"
 [[ -d "$sources/HeYe/foreground" ]] && /usr/bin/ditto "$sources/HeYe/foreground" "$he_app/Contents/Resources/foreground"
 [[ -d "$sources/HeYe/assets" ]] && /usr/bin/ditto "$sources/HeYe/assets" "$he_app/Contents/Resources/assets"
-configure_helper "$he_app" "com.vrs.desktop.merged.heye" "VRS · 何晔" "3.12.2" "31202"
+configure_helper "$he_app" "com.vrs.desktop.merged.heye" "VRS · 何晔" "3.13.0" "31300"
 /usr/bin/codesign --force --sign - "$he_app"
 
 # 浅井骏
@@ -129,8 +129,8 @@ set_plist_string "$plist" CFBundleIdentifier "com.vrs.desktop.merged"
 set_plist_string "$plist" CFBundleName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleDisplayName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleIconFile "VRS.icns"
-set_plist_string "$plist" CFBundleShortVersionString "3.2.3"
-set_plist_string "$plist" CFBundleVersion "3203"
+set_plist_string "$plist" CFBundleShortVersionString "3.2.4"
+set_plist_string "$plist" CFBundleVersion "3204"
 set_plist_bool "$plist" LSUIElement true
 set_plist_bool "$plist" NSHighResolutionCapable true
 set_plist_bool "$plist" LSMultipleInstancesProhibited true
@@ -188,7 +188,7 @@ done
 [[ "$manager_ok" == "true" ]] || fail "VRS 主程序没有稳定启动。"
 
 echo ""
-echo "VRS Desktop Pet v3.2.3 安装完成。"
+echo "VRS Desktop Pet v3.2.4 安装完成。"
 echo "应用位置：$target"
 echo "浅井骏的生日全家福只在每年 6 月 17 日开放。当天清醒时可点击、等待自动互动，或从右键菜单送礼。"
 echo "启动时会先出现角色选择器，可选择只开一个或同时开多个。"

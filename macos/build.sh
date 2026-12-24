@@ -16,6 +16,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 cd "$tmp"
 unzip -p "$base" VRS-Payload.tar.gz | tar -xzf - payload
 cp -R "$src/payload/." payload/
+node "$src/heye.test.cjs" "$tmp/payload/Sources/HeYe"
 find payload -type d -exec chmod 755 {} +
 find payload -type f -exec chmod 644 {} +
 chmod 755 payload/Sources/AsaiShun/start-background.sh
@@ -33,7 +34,7 @@ grep -Fxq "expected='$digest'" "$installer"
 install -m 644 "$src/使用说明.txt" 使用说明.txt
 
 # Fixed ZIP timestamps, UTF-8 filenames and Unix permissions for macOS Archive Utility.
-asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.3.zip
+asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.4.zip
 python3 - "$asset" "$installer" VRS-Payload.tar.gz 使用说明.txt <<'PY'
 import os, shutil, sys, zipfile
 dest, *names = sys.argv[1:]

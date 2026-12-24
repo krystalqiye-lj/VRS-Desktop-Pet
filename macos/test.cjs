@@ -38,7 +38,8 @@ assert.equal(e.pose(t + 999).frame, 'family1');
 assert(!e.pose(t + 1000).frame.startsWith('family'));
 const updater = require('./payload/update-core.js');
 const conf = require('./payload/update-config.json');
-const version = '3.2.4', tag = 'macos-v' + version;
+const [major, minor, patch] = conf.version.split('.').map(Number);
+const version = [major, minor, patch + 1].join('.'), tag = 'macos-v' + version;
 const name = 'VRS-Desktop-Pet-macOS-AppleSilicon-v' + version + '.zip';
 const asset = {name, size:123, state:'uploaded', digest:'sha256:' + 'a'.repeat(64),
   browser_download_url:updater.downloadURL(conf, tag, name)};
@@ -47,7 +48,7 @@ const next = updater.select([release], conf);
 assert(updater.canInstall(next, conf));
 assert(!updater.canInstall({...next,digest:''}, conf));
 assert(!updater.canInstall({...next,size:0}, conf));
-assert(!updater.canInstall({...next,tag:'macos-v3.2.5'}, conf));
+assert(!updater.canInstall({...next,tag:'macos-v' + [major, minor, patch + 2].join('.')}, conf));
 assert(!updater.canInstall(next, {...conf,version}));
 assert(!updater.select([{...release,draft:true},{...release,prerelease:true},
   {...release,assets:[{...asset,browser_download_url:'https://example.org/' + name}]}], conf));
