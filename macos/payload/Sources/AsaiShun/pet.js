@@ -26,6 +26,8 @@ function run() {
   var app = $.NSApplication.sharedApplication;
   app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
   var defaults = $.NSUserDefaults.alloc.initWithSuiteName('local.vrs.asaijun.desktop-pet');
+  var idleItems = [];
+  engine.daily.choose(Number(defaults.integerForKey('shunIdleStyle')));
   var companionPreference = defaults.objectForKey('companionsEnabled');
   if (companionPreference && ObjC.unwrap(companionPreference) != null) {
     engine.companionsEnabled = !!defaults.boolForKey('companionsEnabled');
@@ -72,6 +74,7 @@ function run() {
     defaults.setDoubleForKey(r.origin.y, 'y');
     defaults.setDoubleForKey(r.size.width, 'width');
     defaults.setBoolForKey(true, 'hasPosition');
+    defaults.setIntegerForKey(engine.daily.style, 'shunIdleStyle');
     defaults.setBoolForKey(engine.companionsEnabled, 'companionsEnabled');
     defaults.setBoolForKey(engine.specialsEnabled, 'specialsEnabled');
     defaults.setBoolForKey(engine.napEnabled, 'napEnabled');
@@ -235,6 +238,14 @@ function run() {
       'choose:':{types:['void',['id']], implementation:function(sender){
         var tag = Number(sender.tag), now = Date.now();
         if (engine.family && [1,2,3,4,11,40,41,42,43,50,51,52,53].indexOf(tag)!==-1) return;
+        if (tag >= 60 && tag <= 62) {
+          engine.daily.choose(tag - 60);
+          idleItems.forEach(function (entry, i) { entry.state = i === engine.daily.style ? 1 : 0; });
+          if (lastPose && lastPose.frame.indexOf('daily_') === 0 && !engine.paused) {
+            lastPose = engine.pose(now, !!press);
+          }
+          save();
+        }
         if (tag === 53 && !press) engine.startFamily('menu',now);
         if (tag === 1) performClick(now);
         if (tag === 2) engine.nap(now);
@@ -293,8 +304,12 @@ function run() {
     menu.addItem(m);
     return m;
   }
-  var title = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('浅井骏 · v0.4.3 生日全家福',$(),'');
+  var title = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('浅井骏 · v0.4.4 双待机',$(),'');
   title.enabled = false;menu.addItem(title);
+  menu.addItem($.NSMenuItem.separatorItem);
+  ['普通待机','抱 U 待机','随机切换'].forEach(function (name, i) {
+    idleItems.push(item(name, 60 + i, i === engine.daily.style));
+  });
   menu.addItem($.NSMenuItem.separatorItem);
   osToggleItem=item('OS自动弹出',14,osRuntime.enabled);
   menu.addItem($.NSMenuItem.separatorItem);

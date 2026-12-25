@@ -31,5 +31,21 @@
   "family4.png": "7e0a43f0571de1bf29f6f945610be036ab9f5e242514afb6f2f8427ce409cea9",
   "family5.png": "3d93979aeca24d9449eaa0b44f6b232bb833d6ad6ce3b34424f85ada60fc257d",
   "family6.png": "b27d6a11b9933447ff88d75f152a897e8f127ca7329b5eb9bb70d127a60aa70c",
-  "family7.png": "d77c874ec442367e3c210ad1c2c881cefb414ec115b763c4cd1e8e7fb555275d"
+  "family7.png": "d77c874ec442367e3c210ad1c2c881cefb414ec115b763c4cd1e8e7fb555275d",
+  "daily-plain-rest.png": "763a753540f2e39007a594097508178be95cf83f61b872d2039797c00ed1df76",
+  "daily-plain-up.png": "3bb02626fdd0e9368380c4b86a2c6002bf38aef8ee78ce29373b85dc31575d7c",
+  "daily-plain-down.png": "1da0a3188fee1fb5e1d4b8cfa0453765fb2d9cfb7f9dd5bd1ce52fb2e22e5a8b",
+  "daily-plain-half.png": "3fd146bd32270e7a293500f041e2909a67bb126e80da38e78355c05db42652b7",
+  "daily-plain-closed.png": "288759d3db114222f7f3359bf0cb1d1a0132ed9c827021e4d3f34ead29e8b045",
+  "daily-hug-rest.png": "c0d79058a791ea9d543a8aa2a563ff02dd7b344aa75793eb5f3bb2c70725aaf6",
+  "daily-hug-down.png": "5758f2cbd7e7d5d6de9c275c1a2f952bfcc8ad0349fccf3554d6ff264d01217b",
+  "daily-hug-half.png": "af8d5821559eb48c86db60775c3a4b422a416be79e7096e222f7bb70112e4ae8",
+  "daily-hug-closed.png": "53677be836368af7ef739cfed0b4327bebfa4e80f321f062745bbb334ad093ec",
+  "daily-hug-smile-up.png": "c5fc9321313eca8a8ddc20f4907ea79a071f5df89fab30b7749b979e161a58bd",
+  "daily-hug-smile.png": "408f53a4217f8cdab3786332b6ca2e1ffd10f97388e0f450c5a9e691a3d7062c",
+  "daily-hug-smile-down.png": "e263290770532d8690ededfcbb54b07a9126680ba0acf2b291a47f8f136c4eec",
+  "daily-hug-lean.png": "b01c6c943de8983c48e20eebe0ab25790a414bdf0ee336c08aeef0bf3c7fd8fb",
+  "daily-hug-rub-up.png": "76e7960652feadd3860e0a37486f9d74970ca33b6137c98cd16330b527c568f9",
+  "daily-hug-rub.png": "294fdc59187bed62d3e6afe1aedbd19a97a3728598eb06c5367d51f60824d7d2",
+  "daily-hug-rub-down.png": "9c0d874e270541f08123ced44ca0d5ad8577098dd561b2d8c6f9cbb3894b2fcd"
 }

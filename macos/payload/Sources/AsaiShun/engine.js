@@ -16,7 +16,87 @@
     coax: {intro: 2300, wait: 6000, response: 2000, maximum: 10300},
     omamori: {intro: 9800, wait: 0, response: 0, maximum: 9800}
   };
+  // Each entry is a complete, registered drawing from the approved idle loops.
+  // Only the quiet pose below consults this player. Landing and gaze still use
+  // the original idle artwork. Times are milliseconds of awake, free idle.
+  var plainTail = [
+    ['rest',850],['up',310],['rest',190],['down',320],['rest',1730],
+    ['down',350],['rest',220],['up',280],['rest',1430],
+    ['up',310],['rest',200],['down',290],['rest',270]
+  ];
+  var hugTail = [['rest',790],['down',260],['rest',2740],['down',320],['rest',580]];
+  var nuzzle = [
+    ['half',60],['smile_up',250],['smile',170],['smile_down',270],
+    ['lean',110],['rub_up',270],['rub',180],['rub_down',240],['rub',280],
+    ['lean',120],['smile',390],['lean',110],['rub_up',240],['rub',180],
+    ['rub_down',270],['rub',220],['lean',130],['smile_up',290],['smile',440],
+    ['closed',120],['half',60]
+  ];
+  function lengthOf(clip) {
+    return clip.reduce(function (sum, part) { return sum + part[1]; }, 0);
+  }
+  var wagLength = [lengthOf(plainTail), lengthOf(hugTail)], rubLength = lengthOf(nuzzle);
+  function drawing(clip, elapsed) {
+    for (var i = 0; i < clip.length; i++) {
+      if (elapsed < clip[i][1]) return clip[i][0];
+      elapsed -= clip[i][1];
+    }
+    return 'rest';
+  }
+  function DailyIdle(now) {
+    this.style = 0; this.hug = false; this.last = null; this.wag = 0;
+    this.swapIn = Infinity; this.rub = -1;
+    // Keep idle scheduling independent of all existing OS and interaction rolls.
+    this.seed = Math.abs(Math.floor(now)) % 2147483646 + 1;
+    this.rubIn = this.delay(5700, 7300);
+  }
+  DailyIdle.prototype.delay = function (low, high) {
+    this.seed = this.seed * 48271 % 2147483647;
+    return low + Math.floor((high-low+1) * this.seed / 2147483647);
+  };
+  DailyIdle.prototype.choose = function (style) {
+    if ((style !== 0 && style !== 1 && style !== 2) || this.style === style) return;
+    this.style = style;
+    this.swapIn = style === 2 ? this.delay(18000,36000) : Infinity;
+    if (style === 2 || this.hug === (style === 1)) return;
+    this.hug = style === 1;
+    this.last = null; this.wag = 0; this.rub = -1;
+    this.rubIn = this.delay(5700,7300);
+  };
+  DailyIdle.prototype.frame = function (now, previous, blink, pointerDown, available) {
+    var dt = previous === null ? 0 : Math.max(0, now - previous);
+    this.last = now;
+    // Return from a gesture or sleep with eyes open, never partway through a rub.
+    if (previous === null) {
+      this.wag = 0;
+      if (this.rub >= 0) { this.rub = -1; this.rubIn = this.delay(5700,7300); }
+    }
+    this.swapIn -= dt;
+    if (this.hug) this.rubIn -= dt;
+    this.wag += dt;
+    if (this.rub >= 0) {
+      this.rub += dt;
+      if (this.rub < rubLength) return 'daily_hug_' + drawing(nuzzle, this.rub);
+      this.rub = -1; this.rubIn = this.delay(25000,45000); this.wag = 0;
+    }
+    var blinking = blink >= 0 && blink < 230 && this.wag >= 230;
+    if (!pointerDown && !blinking) {
+      if (this.swapIn <= 0) {
+        this.hug = !this.hug;
+        this.swapIn = this.delay(18000,36000); this.wag = 0;
+      } else if (this.hug && this.wag >= 750 && available >= rubLength + 100 &&
+                 (this.rubIn <= 0 || (this.rubIn < 2000 && available <= rubLength + 240))) {
+        this.rub = 0;
+        return 'daily_hug_half';
+      }
+    }
+    var prefix = this.hug ? 'daily_hug_' : 'daily_plain_';
+    if (blinking) return prefix + (blink < 60 || blink > 175 ? 'half' : 'closed');
+    return prefix + drawing(this.hug ? hugTail : plainTail, this.wag % wagLength[this.hug ? 1 : 0]);
+  };
+
   function PetEngine(now, random) {
+    this.daily = new DailyIdle(now);
     this.random = random || Math.random;
     this.lastTouch = now;
     this.nextBlink = now + 2500 + this.random() * 2500;
@@ -196,6 +276,7 @@
     else {
       var delta = now - this.pauseAt;
       if (this.family) this.family.until += delta;
+      if (this.daily.last !== null) this.daily.last += delta;
       var fields = ['lastTouch','nextBlink','blinkStart','actionUntil','actionStart','dragStart',
         'nextCompanion','companionStart','companionUntil','nextSpecial','specialStart'];
       for (var i = 0; i < fields.length; i++) this[fields[i]] += delta;
@@ -276,6 +357,8 @@
     return 'special_' + this.special + '_' + n;
   };
   PetEngine.prototype.pose = function (realNow, pointerDown) {
+    var lastIdle = this.daily.last;
+    this.daily.last = null;
     var portrait = this.familyPose(realNow);
     if (portrait) return portrait;
     var now = this.clock(realNow), frame = 'idle', angle = 0, dy = 0;
@@ -320,8 +403,11 @@
           if (now >= this.nextBlink) {
             this.blinkStart = now; this.nextBlink = now + 3200 + this.random() * 3400;
           }
-          var blink = now - this.blinkStart;
-          if (blink >= 0 && blink < 230) frame = blink < 60 || blink > 175 ? 'half' : 'closed';
+          // Fit the rub into a free slot without delaying pets, specials or sleep.
+          var freeUntil = Math.min(this.companionsEnabled ? this.nextCompanion : Infinity,
+            this.specialsEnabled && this.nextSpecial > now ? this.nextSpecial : Infinity,
+            this.napEnabled ? this.lastTouch + this.sleepAfter : Infinity);
+          frame = this.daily.frame(now, lastIdle, now - this.blinkStart, pointerDown, freeUntil - now);
           dy = Math.sin(now / 1150) * 0.65;
         }
       }

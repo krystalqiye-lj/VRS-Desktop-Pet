@@ -166,6 +166,86 @@
       "file": "family7.png",
       "width": 1254,
       "height": 1254
+    },
+    "daily_plain_rest": {
+      "file": "daily-plain-rest.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_plain_up": {
+      "file": "daily-plain-up.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_plain_down": {
+      "file": "daily-plain-down.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_plain_half": {
+      "file": "daily-plain-half.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_plain_closed": {
+      "file": "daily-plain-closed.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_rest": {
+      "file": "daily-hug-rest.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_down": {
+      "file": "daily-hug-down.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_half": {
+      "file": "daily-hug-half.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_closed": {
+      "file": "daily-hug-closed.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_smile_up": {
+      "file": "daily-hug-smile-up.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_smile": {
+      "file": "daily-hug-smile.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_smile_down": {
+      "file": "daily-hug-smile-down.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_lean": {
+      "file": "daily-hug-lean.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_rub_up": {
+      "file": "daily-hug-rub-up.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_rub": {
+      "file": "daily-hug-rub.png",
+      "width": 704,
+      "height": 704
+    },
+    "daily_hug_rub_down": {
+      "file": "daily-hug-rub-down.png",
+      "width": 704,
+      "height": 704
     }
   },
   "states": {
@@ -727,6 +807,246 @@
       ],
       "original": 12,
       "duration": 1300
+    },
+    "daily_plain_rest": {
+      "asset": "daily_plain_rest",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_plain_up": {
+      "asset": "daily_plain_up",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_plain_down": {
+      "asset": "daily_plain_down",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_plain_half": {
+      "asset": "daily_plain_half",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_plain_closed": {
+      "asset": "daily_plain_closed",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_rest": {
+      "asset": "daily_hug_rest",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_down": {
+      "asset": "daily_hug_down",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_half": {
+      "asset": "daily_hug_half",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_closed": {
+      "asset": "daily_hug_closed",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_smile_up": {
+      "asset": "daily_hug_smile_up",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_smile": {
+      "asset": "daily_hug_smile",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_smile_down": {
+      "asset": "daily_hug_smile_down",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_lean": {
+      "asset": "daily_hug_lean",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_rub_up": {
+      "asset": "daily_hug_rub_up",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_rub": {
+      "asset": "daily_hug_rub",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
+    },
+    "daily_hug_rub_down": {
+      "asset": "daily_hug_rub_down",
+      "crop": [
+        0,
+        0,
+        704,
+        704
+      ],
+      "dest": [
+        27.05,
+        71.39,
+        353.7,
+        353.7
+      ]
     }
   }
 }
