@@ -9,6 +9,7 @@ base=$(realpath -e -- "$1")
 pin=2d3a95b252694916e1bc91140c85da6ec2762fccdc96ed4b18abe0a6244bc67a
 [[ $(sha256sum < "$base") == "$pin  -" ]] || { echo "Incorrect 3.2.1 base ZIP" >&2; exit 1; }
 
+bash "$src/stage.test.sh"
 mkdir -p -- "$2"
 out=$(realpath -- "$2")
 tmp=$(mktemp -d "$out/.vrs-build.XXXXXXXX")
@@ -61,7 +62,7 @@ grep -Fxq "expected='$digest'" "$installer"
 install -m 644 "$src/使用说明.txt" 使用说明.txt
 
 # Fixed ZIP timestamps, UTF-8 filenames and Unix permissions for macOS Archive Utility.
-asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.7.zip
+asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.8.zip
 python3 - "$asset" "$installer" VRS-Payload.tar.gz 使用说明.txt <<'PY'
 import os, shutil, sys, zipfile
 dest, *names = sys.argv[1:]

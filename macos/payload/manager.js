@@ -1,4 +1,4 @@
-/* VRS Desktop Pet merged manager v3.2.7. macOS JXA / AppKit.
+/* VRS Desktop Pet merged manager v3.2.8. macOS JXA / AppKit.
    Startup behavior: show a character selector first; do not auto-launch all five.
    State is stored in a tiny text file, not NSUserDefaults. */
 ObjC.import('Cocoa');
@@ -148,7 +148,15 @@ function vrsQuitAll(terminateManager){
 }
 var updateTask = null, vrsUpdateConfig = null, vrsAutoUpdate = true, vrsUpdateWasManual = false;
 var vrsUpdatePreferenceFile = null, vrsNextUpdateAt = 0, vrsLastUpdateTick = 0;
-var vrsUpdateItem = null, vrsAutoUpdateItem = null;
+var vrsUpdateItem = null, vrsAutoUpdateItem = null, vrsResumeItem = null, vrsLastBusy = null;
+function vrsPendingVersion() {
+  try {
+    var dir = ObjC.unwrap($.NSHomeDirectory()) + '/Library/Application Support/VRS-Desktop';
+    var asset = vrsReadUpdateJSON(dir + '/pending-update.json');
+    if (vrsUpdateConfig && VRSUpdate.canInstall(asset, vrsUpdateConfig)) return asset.version;
+  } catch (ignore) {}
+  return '';
+}
 function vrsUpdateResources() { return vrsBundlePath() + '/Contents/Resources'; }
 function vrsReadUpdateJSON(path) {
   var value = $.NSString.stringWithContentsOfFileEncodingError($(path), $.NSUTF8StringEncoding, $());
@@ -169,7 +177,17 @@ function vrsUpdateBusy() {
 }
 function vrsRefreshUpdates() {
   var busy = vrsUpdateBusy();
-  if (vrsUpdateItem) { vrsUpdateItem.enabled = !busy; vrsUpdateItem.title = busy ? '正在检查更新…' : '检查更新…'; }
+  if (vrsResumeItem && busy !== vrsLastBusy) {
+    // Read the manifest only on startup and when the checker finishes, not on every tick.
+    if (!busy) {
+      var version = vrsPendingVersion();
+      vrsResumeItem.hidden = !version;
+      vrsResumeItem.title = version ? '继续安装 v' + version + '…' : '继续安装…';
+    }
+    vrsResumeItem.enabled = !busy;
+    vrsLastBusy = busy;
+  }
+  if (vrsUpdateItem) { vrsUpdateItem.enabled = !busy; vrsUpdateItem.title = busy ? '正在处理更新…' : '检查更新…'; }
   if (vrsAutoUpdateItem) vrsAutoUpdateItem.state = vrsAutoUpdate ? 1 : 0;
 }
 function vrsStopUpdates() {
@@ -193,14 +211,15 @@ function vrsUpdateTick() {
   vrsRefreshUpdates();
   if (vrsAutoUpdate && vrsNextUpdateAt && now >= vrsNextUpdateAt && !vrsUpdateBusy()) vrsCheckUpdate(false);
 }
-function vrsCheckUpdate(manual) {
+function vrsCheckUpdate(manual, resume) {
   if (vrsUpdateBusy()) return;
   vrsUpdateWasManual = !!manual;
   vrsNextUpdateAt = Date.now() + (vrsUpdateConfig ? vrsUpdateConfig.automaticCheckHours : 6) * 3600000;
   try {
+    vrsLastBusy = null;
     updateTask = $.NSTask.alloc.init;
     updateTask.launchPath = '/usr/bin/osascript';
-    updateTask.arguments = $(['-l', 'JavaScript', vrsUpdateResources() + '/check-update.js', manual ? 'manual' : 'automatic', vrsUpdateResources()]);
+    updateTask.arguments = $(['-l', 'JavaScript', vrsUpdateResources() + '/check-update.js', resume ? 'resume' : (manual ? 'manual' : 'automatic'), vrsUpdateResources()]);
     updateTask.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
     updateTask.standardError = $.NSFileHandle.fileHandleWithNullDevice;
     updateTask.launch;
@@ -217,7 +236,8 @@ function vrsCheckUpdate(manual) {
 }
 function vrsHandle(action){
   var i,c;
-  if(action==='update') vrsCheckUpdate(true);
+  if(action==='resume-update') vrsCheckUpdate(true, true);
+  else if(action==='update') vrsCheckUpdate(true);
   else if(action==='auto-update') vrsToggleAutomaticUpdates();
   else if(action==='select'){
     vrsShowSelector();
@@ -246,7 +266,7 @@ ObjC.registerSubclass({name:'VRSDesktopManagerControllerV110',superclass:'NSObje
 
 function run(){
   if(vrsStarted)return; vrsStarted=true;
-  vrsInitFiles(); vrsLog('manager v3.2.7 run'); vrsLoadState(); vrsInitUpdates();
+  vrsInitFiles(); vrsLog('manager v3.2.8 run'); vrsLoadState(); vrsInitUpdates();
   vrsApp=$.NSApplication.sharedApplication;
   vrsApp.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
   vrsController=$.VRSDesktopManagerControllerV110.alloc.init;
@@ -259,7 +279,8 @@ function run(){
   VRS_CHARACTERS.forEach(function(c){vrsItems[c.key]=vrsItem('打开 '+c.name,true,'char:'+c.key);});
   vrsMenu.addItem($.NSMenuItem.separatorItem);
   vrsUpdateItem = vrsItem('检查更新…',true,'update');
-  vrsAutoUpdateItem = vrsItem('自动检查更新',true,'auto-update');
+  vrsResumeItem = vrsItem('继续安装…',true,'resume-update');
+  vrsAutoUpdateItem = vrsItem('自动检查并下载更新',true,'auto-update');
   vrsRefreshUpdates();
   vrsItem('使用说明',true,'help'); vrsItem('退出 VRS',true,'quit');
   vrsStatus=$.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength);

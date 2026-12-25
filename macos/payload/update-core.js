@@ -57,7 +57,8 @@ var VRSUpdate = (function () {
   // The in-app installer accepts only versioned release tags from this project.
   function canInstall(asset, c) {
     return !!asset && c.repository === 'krystalqiye-lj/VRS-Desktop-Pet' &&
-      !!version(asset.version) && compare(asset.version, c.version) > 0 &&
+      typeof asset.version === 'string' && !!version(asset.version) &&
+      typeof asset.digest === 'string' && asset.releaseURL === releaseURL(c, asset.tag) && compare(asset.version, c.version) > 0 &&
       (asset.tag === 'macos-v' + asset.version || asset.tag === 'v' + asset.version) &&
       (asset.name === 'VRS-Desktop-Pet-macOS-AppleSilicon-v' + asset.version + '.zip' ||
        asset.name === 'VRS-Desktop-Pet-macOS-v' + asset.version + '.zip') &&
