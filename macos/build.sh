@@ -16,15 +16,39 @@ trap 'rm -rf -- "$tmp"' EXIT
 cd "$tmp"
 unzip -p "$base" VRS-Payload.tar.gz | tar -xzf - payload
 cp -R "$src/payload/." payload/
+# Only discard audited files from this temporary staging directory.
+# Removed Kwon frames must also be absent from sprite-data.js.
+while IFS= read -r path; do
+  [[ "$path" == Sources/* && "$path" != *..* && -f "payload/$path" ]] || {
+    echo "Invalid or missing omission: $path" >&2; exit 1;
+  }
+  rm -- "payload/$path"
+done < "$src/omit.txt"
+find payload -depth -type d -empty -delete
+
+# Keep both paths. Store the identical artwork just once in the tar stream.
+shun=payload/Sources/AsaiShun/assets
+cmp "$shun/idle-original.png" "$shun/special-gaze-0.png"
+ln -f "$shun/idle-original.png" "$shun/special-gaze-0.png"
+
 node "$src/heye.test.cjs" "$tmp/payload/Sources/HeYe"
+node "$src/kwon.test.cjs" "$tmp/payload/Sources/Kwon"
 find payload -type d -exec chmod 755 {} +
 find payload -type f -exec chmod 644 {} +
-chmod 755 payload/Sources/AsaiShun/start-background.sh
-manifest=$(find payload -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+payload_hash() {
+  find payload -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
+}
+manifest=$(payload_hash)
 [[ $manifest == "$(cat "$src/payload.sha256")" ]] || { echo "Payload manifest mismatch: $manifest" >&2; exit 1; }
 
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=ustar -cf - payload |
-  gzip -n -4 > VRS-Payload.tar.gz
+  xz -T2 --block-size=192MiB --lzma2=preset=3,dict=64MiB -c > VRS-Payload.tar.gz
+# Older stage-update.sh looks up this exact filename inside the ZIP.
+# Extract by header, like the installer, and verify all paths including links.
+mkdir restored
+tar -xf VRS-Payload.tar.gz -C restored
+[[ $(cd restored && payload_hash) == "$manifest" ]] || { echo 'Payload round-trip failed' >&2; exit 1; }
+node "$src/artwork.test.cjs" "$tmp/restored/payload/Sources"
 digest=$(sha256sum VRS-Payload.tar.gz | cut -d' ' -f1)
 installer='安装 VRS Desktop Pet.command'
 sed "s/@SHA256@/$digest/g" "$src/install.command" > "$installer"
@@ -34,7 +58,7 @@ grep -Fxq "expected='$digest'" "$installer"
 install -m 644 "$src/使用说明.txt" 使用说明.txt
 
 # Fixed ZIP timestamps, UTF-8 filenames and Unix permissions for macOS Archive Utility.
-asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.4.zip
+asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.5.zip
 python3 - "$asset" "$installer" VRS-Payload.tar.gz 使用说明.txt <<'PY'
 import os, shutil, sys, zipfile
 dest, *names = sys.argv[1:]

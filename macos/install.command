@@ -1,5 +1,5 @@
 #!/bin/bash
-# VRS Desktop Pet macOS Apple Silicon v3.2.4 single-package release installer
+# VRS Desktop Pet macOS Apple Silicon v3.2.5 single-package release installer
 set -euo pipefail
 
 fail(){ echo ""; echo "安装失败：$1" >&2; read -r -p "按回车关闭。" || true; exit 1; }
@@ -26,7 +26,8 @@ tmp="$(/usr/bin/mktemp -d "$apps/.vrs-release-build.XXXXXX")"
 payload="$payload_source"
 actual="$(/usr/bin/shasum -a 256 "$payload" | /usr/bin/awk '{print $1}')"
 [[ "$actual" == "$expected" ]] || fail "安装资源校验失败。请重新下载发布包。"
-/usr/bin/tar -xzf "$payload" -C "$tmp"
+# Keep the legacy filename for existing updaters. Let macOS tar detect XZ by its header.
+/usr/bin/tar -xf "$payload" -C "$tmp" || fail "安装资源解压失败。请检查磁盘空间并重新完整解压下载的 ZIP。"
 src="$tmp/payload"
 sources="$src/Sources"
 
@@ -46,7 +47,7 @@ for frame in family1 family2 family3 family4 family5 family6 family7; do
   [[ -s "$sources/AsaiShun/assets/$frame.png" ]] || fail "浅井骏的全家福画面缺失，请重新完整解压。"
 done
 
-echo "正在构建 VRS Desktop Pet v3.2.4……"
+echo "正在构建 VRS Desktop Pet v3.2.5……"
 built="$tmp/VRS Desktop Pet.app"
 /bin/cat "$src/update-core.js" "$src/manager.js" > "$tmp/manager.js"
 /usr/bin/osacompile -l JavaScript -s -o "$built" "$tmp/manager.js"
@@ -129,8 +130,8 @@ set_plist_string "$plist" CFBundleIdentifier "com.vrs.desktop.merged"
 set_plist_string "$plist" CFBundleName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleDisplayName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleIconFile "VRS.icns"
-set_plist_string "$plist" CFBundleShortVersionString "3.2.4"
-set_plist_string "$plist" CFBundleVersion "3204"
+set_plist_string "$plist" CFBundleShortVersionString "3.2.5"
+set_plist_string "$plist" CFBundleVersion "3205"
 set_plist_bool "$plist" LSUIElement true
 set_plist_bool "$plist" NSHighResolutionCapable true
 set_plist_bool "$plist" LSMultipleInstancesProhibited true
@@ -188,7 +189,7 @@ done
 [[ "$manager_ok" == "true" ]] || fail "VRS 主程序没有稳定启动。"
 
 echo ""
-echo "VRS Desktop Pet v3.2.4 安装完成。"
+echo "VRS Desktop Pet v3.2.5 安装完成。"
 echo "应用位置：$target"
 echo "浅井骏的生日全家福只在每年 6 月 17 日开放。当天清醒时可点击、等待自动互动，或从右键菜单送礼。"
 echo "启动时会先出现角色选择器，可选择只开一个或同时开多个。"
