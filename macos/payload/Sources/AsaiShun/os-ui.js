@@ -245,6 +245,8 @@
   };
   OSRuntime.prototype.maybeRandom=function(now,c){
     if(!this.enabled||c.paused||c.dragging)return;
+    var ready=c.idleEligible&&!c.family&&!this.active(now)&&!this.pending;
+    if(this.data.holiday.tick(now,c.sleeping,ready,this.showText.bind(this),this.scheduleRandom.bind(this)))return;
     if(!this.nextRandomAt)this.scheduleRandom(now);
     if(now<this.nextRandomAt)return;
     if(this.active(now)||this.pending){this.nextRandomAt=now+(45+Math.random()*45)*1000;return;}

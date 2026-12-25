@@ -376,6 +376,9 @@ function hhandleAutoMotionOS(beforeMode,beforeSleeping) {
 }
 function hmaybeRandomOS(now) {
     if(!heye.osEnabled||heye.hidden||heye.dragging||!heye.motion||heye.motion.paused)return;
+    var idle=heye.pose&&(heye.pose.mode==='working'||heye.pose.mode==='ear-play');
+    var ready=idle&&!hg&&!hosActive(now)&&!heye.osPending;
+    if(HeYeOS.holiday.tick(now,heye.motion.sleeping,ready,hshowOSText,hscheduleRandomOS))return;
     if(!heye.nextRandomOSAt)hscheduleRandomOS(now);
     if(now<heye.nextRandomOSAt)return;
     if(hosActive(now)||heye.osPending){heye.nextRandomOSAt=now+(45+Math.random()*45)*1000;return;}

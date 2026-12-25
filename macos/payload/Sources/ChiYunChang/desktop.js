@@ -136,7 +136,10 @@ function hafterOSFinished(now){
     hshowOSKind(p.kind);
 }
 function hmaybeRandomOS(now){
-    if(!chi.osEnabled||chi.hidden||chi.dragging||!chi.motion||chi.motion.sleeping)return;
+    if(!chi.osEnabled||chi.hidden||chi.dragging||!chi.motion||chi.motion.paused)return;
+    var ready=chi.motion.mode==='idle'&&!chi.motion.scene&&!chi.motion.tap&&!hosActive(now)&&!chi.osPending;
+    if(ChiOS.holiday.tick(now,chi.motion.sleeping,ready,hshowOSText,hscheduleRandomOS))return;
+    if(chi.motion.sleeping)return;
     if(!chi.nextRandomOSAt)hscheduleRandomOS(now);
     if(now<chi.nextRandomOSAt)return;
     if(hosActive(now)||chi.osPending){chi.nextRandomOSAt=now+(45+Math.random()*45)*1000;return;}

@@ -11,11 +11,19 @@ var KwonNative = (function () {
         // Retain every original Mac daily/rare/team/past/desire and holiday pool.
         // Birthday idle remains the approved, independent 30% choice.
         if(options.pickDaily){
+            this.engine.tickHoliday=function(now){
+                var engine=this;
+                var ready=!this.active(now)&&!this.pending&&!this.busy()&&!this.preparingGift&&
+                    !this.normal&&!this.press&&!(this.tapSession&&this.tapSession.decision);
+                return KwonOS.holiday.tick(now,this.sleepy(),ready,function(text){
+                    return engine.show('daily',now,text);
+                },function(t){engine.schedule(t);},this.random);
+            };
             var originalShow=this.engine.show;
-            this.engine.show=function(kind,now){
+            this.engine.show=function(kind,now,selected){
                 if(kind!=='daily')return originalShow.call(this,kind,now);
                 if(!this.enabled||this.active(now))return false;
-                var text=options.pickDaily(this.random);
+                var text=selected||options.pickDaily(this.random);
                 if(!text)return false;
                 var hold=Math.max(3200,Math.min(4800,3200+Math.max(0,text.replace(/\s/g,'').length-4)*65));
                 this.os={id:++this.sequence,kind:kind,text:text,appear:now,until:now+200+hold+300};
