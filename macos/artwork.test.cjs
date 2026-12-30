@@ -24,9 +24,25 @@ function check(name, paths) {
 const png = (names, dir = 'assets') => names.map(s => dir + '/' + s + '.png');
 const assets = index => Object.values(index).map(entry => 'assets/' + entry.file);
 
+// The AppKit hosts also register frames outside their static manifests.
+// Evaluate just those declarations so this test still runs without Cocoa.
+function section(filename, pattern) {
+  const match = read(filename).match(pattern);
+  assert(match, 'Missing frame registration in ' + filename);
+  return match[0];
+}
+function checkIdle(names, count, paired = false) {
+  const keys = Array.from({length:count}, (_, i) => 'vrs-' + i);
+  if (paired) keys.push(...Array.from({length:count}, (_, i) => 'vrs-u-' + i));
+  assert.deepEqual([...names].filter(k => k.startsWith('vrs-')).sort(), keys.sort());
+}
+
 const {HeYeMotion, HeYeWolf} = load('HeYe/animation-core.js', 'HeYe/wolf-rig.js');
+const heye = {};
+vm.runInNewContext(section('HeYe/desktop.js', /var extraIdle\s*=[\s\S]*?(?=HeYeMotion\.frames\.concat)/), heye);
+checkIdle(heye.extraIdle, 11, true);
 check('HeYe', [
-  ...png([...HeYeMotion.frames, ...HeYeWolf.earFrames], 'base-frames'),
+  ...png([...HeYeMotion.frames, ...HeYeWolf.earFrames, ...heye.extraIdle], 'base-frames'),
   ...png(HeYeWolf.parts, 'wolf-parts'),
   ...png(HeYeWolf.foregroundFrames, 'foreground'),
   ...png(Array.from({length:7}, (_, i) => 'heye_gift' + i))
@@ -34,14 +50,33 @@ check('HeYe', [
 
 const {ChiMotion, ChiHitMasks} = load('ChiYunChang/animation-core.js', 'ChiYunChang/hit-masks.js');
 assert.deepEqual([...ChiMotion.frames].sort(), Object.keys(ChiHitMasks).sort());
+checkIdle(ChiMotion.frames, 11);
 check('ChiYunChang', png(ChiMotion.frames));
+
 const shun = JSON.parse(read('AsaiShun/frames.json'));
 for (const state of Object.values(shun.states)) assert(shun.files[state.asset], state.asset);
+vm.runInNewContext(section('AsaiShun/pet.js', /\['vrs-'[\s\S]*?(?=Object\.keys\(frames\.files\))/), {frames:shun});
+checkIdle(Object.keys(shun.files), 60, true);
+for (const [key, {file, width, height}] of Object.entries(shun.files)) {
+  if (!key.startsWith('vrs-')) continue;
+  assert.equal(file, key + '.png');
+  const bytes = fs.readFileSync(path.join(root, 'AsaiShun/assets', file));
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20), bytes[25]], [width, height, 6], key);
+}
 check('AsaiShun', assets(shun.files));
 
 // The fox helper embeds its index in the compiled source, before the AppKit host.
 const fox = read('CuiJaehee/main.js').match(/^var FOX_ASSETS=(.*);$/m);
 assert(fox, 'Missing FOX_ASSETS');
-check('CuiJaehee', assets(JSON.parse(fox[1]).frames));
+const foxFrames = JSON.parse(fox[1]).frames;
+checkIdle(Object.keys(foxFrames), 11);
+check('CuiJaehee', assets(foxFrames));
+
+// Kwon resolves idle cels lazily in hgetImage, outside the 124 sprite entries.
 const {KwonSprites} = load('Kwon/sprite-data.js');
-check('Kwon', Object.values(KwonSprites.frames));
+const lookup = section('Kwon/desktop.js', /var file=[^;]*KwonSprites\.frames\[name\];/);
+const fileFor = vm.runInNewContext('(name) => { ' + lookup + ' return file; }', {KwonSprites});
+const kwonIdle = Array.from({length:11}, (_, i) => 'vrs-' + i);
+const kwonFiles = [...Object.keys(KwonSprites.frames), ...kwonIdle].map(fileFor);
+assert.deepEqual(kwonFiles, [...Object.values(KwonSprites.frames), ...png(kwonIdle)]);
+check('Kwon', kwonFiles);

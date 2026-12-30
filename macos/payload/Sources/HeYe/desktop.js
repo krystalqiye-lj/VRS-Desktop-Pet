@@ -1,3 +1,12 @@
+
+/* VRS 3.2.11. Use the same exposure sheet as the offline frame viewer.
+   The clock is the host's pause-aware elapsed time, in milliseconds. */
+var vrsExposure=[[420,0],[515,1],[599,2],[779,3],[879,2],[999,1],[1769,0],[1944,8],[2259,7],[2441,8],[2606,0],[2796,9],[3161,10],[3376,9],[4336,0],[4424,4],[4515,5],[4678,6],[4774,5],[4885,4],[5445,0],[5549,4],[5639,5],[5755,4],[6595,0],[6785,9],[7150,10],[7365,9],[7610,0],[7785,8],[8100,7],[8282,8],[9072,0],[9197,1],[9417,0],[9532,1],[9644,2],[9789,1],[10729,0]];
+function vrsCel(nowMs, hugging) {
+    var t=Math.max(0,Number(nowMs)||0)%10729, i=0;
+    while (i<vrsExposure.length-1 && t>=vrsExposure[i][0]) ++i;
+    return (hugging?'vrs-u-':'vrs-')+vrsExposure[i][1];
+}
 /* macOS JavaScript for Automation. After animation-core.js and wolf-rig.js.
  * Native AppKit, local PNG assets, no network or third-party runtime.
  * The applet host owns the Cocoa event loop; do not call NSApp.run().
@@ -20,7 +29,12 @@ function hrect(rect) {
     return { x: Number(rect.origin.x), y: Number(rect.origin.y),
         width: Number(rect.size.width), height: Number(rect.size.height) };
 }
-function hextent() { return heye.size*HeYeMotion.canvasSize/HeYeMotion.referenceSize; }
+// The original menu tags and saved sizes identify presets. Every pose uses
+// the same canvas scale, calibrated from the idle artwork at 5% opacity.
+function hextent() {
+    var factor = heye.size === 192 ? 1 : heye.size === 320 ? 1.85 : 1.45;
+    return 148 * factor * HeYeMotion.canvasSize / 523;
+}
 function hscreens() {
     var result = [], screens = $.NSScreen.screens;
     for (var i = 0; i < Number(screens.count); i++) {
@@ -211,10 +225,27 @@ function hauthoredAction(fn) {
         try { fn(sender); } catch (error) { hfail(error); }
     }};
 }
+
+function hvPictureKey(p,m){
+    if(!p || !m || p.mode!=='working' || p.source)return null;
+    if(p.frame==='work')return vrsCel(m.time*1000,false);
+    if(m.hugSince<0 && /^hug-idle[0-5]$/.test(p.frame))return vrsCel(m.time*1000,true);
+    return null;
+}
+var hvTargets={"1":[166,"left",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[215,222],[216,287],[217,298],[217,323],[218,318],[218,311],[220,301],[221,291],[223,283],[223,285],[226,278],[229,273],[232,268],[234,263],[235,255],[232,249],[230,251],[226,248],[225,245],[233,242],[231,239],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0]]],"2":[166,"left",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[295,301],[271,291],[224,283],[198,285],[201,278],[203,273],[207,268],[209,263],[213,255],[219,249],[223,251],[226,248],[237,245],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0]]],"3":[166,"left",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[305,310],[299,320],[277,318],[267,311],[259,301],[247,291],[241,283],[238,285],[234,278],[230,273],[226,268],[222,263],[217,255],[212,249],[208,251],[205,248],[204,245],[203,242],[203,239],[205,212],[208,208],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0]]],"4":[170,"right",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[621,629],[592,629],[554,628],[546,628],[535,627],[537,625],[545,626],[549,623],[557,622],[562,621],[573,619],[575,616],[577,614],[580,614],[583,610],[587,606],[592,607],[596,605],[600,608],[596,611],[599,614],[602,616],[603,608],[607,609],[990,0],[990,0],[990,0],[990,0],[990,0]]],"5":[170,"right",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[562,585],[573,604],[575,642],[577,652],[580,648],[583,646],[587,641],[592,640],[596,634],[600,628],[596,624],[599,620],[602,611],[603,603],[605,607],[990,0],[990,0],[990,0],[990,0],[990,0]]],"6":[170,"right",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[535,567],[537,582],[545,593],[549,599],[557,608],[562,613],[573,615],[575,619],[577,622],[580,626],[583,631],[587,636],[592,640],[596,643],[600,645],[596,647],[599,646],[602,646],[603,643],[607,609],[990,0],[990,0],[990,0],[990,0],[990,0]]],"7":[490,"tail",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[231,232],[229,243],[227,237],[226,245],[223,246],[223,245],[217,258],[216,259],[215,264],[211,262],[210,267],[210,268],[209,270],[210,275],[210,280],[207,282],[208,282],[209,309],[210,317],[213,319],[212,319],[215,319],[215,319],[218,319],[222,319],[225,319],[223,319],[225,317],[227,315],[230,314],[231,313],[235,312],[239,312],[240,313],[244,314],[251,312],[254,311],[255,311],[261,312],[265,315],[276,319],[293,304],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0]]],"8":[490,"tail",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[234,238],[220,231],[212,228],[208,226],[201,231],[199,230],[198,238],[197,237],[192,238],[192,244],[191,247],[192,261],[188,318],[188,319],[189,319],[190,319],[189,319],[188,319],[189,319],[192,319],[195,319],[199,317],[202,315],[202,314],[207,313],[209,312],[212,312],[218,313],[220,314],[231,312],[233,311],[235,311],[250,312],[253,315],[259,319],[275,319],[289,308],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0]]],"9":[490,"tail",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[205,207],[196,201],[182,198],[179,202],[176,301],[171,319],[170,319],[170,319],[171,319],[166,319],[167,319],[169,317],[169,315],[171,314],[175,313],[176,312],[182,312],[182,313],[189,314],[199,312],[202,311],[215,311],[215,312],[224,315],[242,319],[255,319],[260,319],[300,306],[990,0],[990,0],[990,0],[990,0],[990,0]]],"10":[490,"tail",[[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[990,0],[317,319],[278,319],[275,319],[267,319],[212,319],[203,319],[194,319],[188,317],[185,315],[178,314],[178,313],[175,312],[172,312],[170,313],[169,314],[166,312],[165,311],[163,311],[162,312],[161,315],[163,319],[163,319],[163,319],[166,316],[167,173],[169,170],[171,172],[990,0],[990,0]]]};
+function hvHit(key,x,y){
+    var mask=hvTargets[Number(key.split('-').pop())];
+    if(!mask)return null;
+    var row=mask[2][Math.round((y-mask[0])/4)];
+    return row&&x>=row[0]&&x<=row[1]?mask[1]:null;
+}
 function htarget(point) {
     var f=hrect(heye.panel.frame),logical=HeYeMotion.canvasSize;
-    return HeYeWolf.hitTest(heye.pose,(Number(point.x)-f.x)/f.width*logical,
-        (f.y+f.height-Number(point.y))/f.height*logical);
+    var x=(Number(point.x)-f.x)/f.width*logical,y=(f.y+f.height-Number(point.y))/f.height*logical;
+    var key=hvPictureKey(heye.pose,heye.motion);
+    var target=key && hvHit(key,x,y);
+    if(target)return target;
+    return HeYeWolf.hitTest(heye.pose,x,y);
 }
 // A click is resolved on release. Holding still for 300 ms also lifts the pet.
 function hbeginPickup(now) {
@@ -610,6 +641,12 @@ ObjC.registerSubclass({
                     hgImages[hg.step-1].drawInRectFromRectOperationFraction(bounds,$.NSZeroRect,2,1);
                     return;
                 }
+                var idleKey=hvPictureKey(heye.pose,heye.motion);
+                if(idleKey){
+                    $.NSGraphicsContext.currentContext.imageInterpolation=$.NSImageInterpolationHigh;
+                    heye.images[idleKey].drawInRectFromRectOperationFraction(bounds,$.NSZeroRect,2,1);
+                    return;
+                }
                 var pose = heye.pose, transform = $.NSAffineTransform.transform;
                 var px=side*pose.pivotX,py=side*(1-pose.pivotY);
                 transform.translateXByYBy(px+pose.dx*side/HeYeMotion.canvasSize,py-pose.dy*side/HeYeMotion.canvasSize);
@@ -785,7 +822,9 @@ function run() {
             if(!pic||pic.isNil())throw new Error('生日图片缺失 '+gi);
             hgImages.push(pic);
         }
-        HeYeMotion.frames.concat(HeYeWolf.earFrames).forEach(function(name) {
+        var extraIdle=[];
+        for(var vi=0;vi<11;vi++)extraIdle.push('vrs-'+vi,'vrs-u-'+vi);
+        HeYeMotion.frames.concat(HeYeWolf.earFrames,extraIdle).forEach(function(name) {
             var image = $.NSImage.alloc.initWithContentsOfFile(root + '/base-frames/' + name + '.png');
             if (!image || image.isNil()) throw new Error('找不到图片 base-frames/' + name + '.png');
             heye.images[name] = image;
@@ -834,7 +873,7 @@ function run() {
             var y=Number(heye.defaults.doubleForKey('heye-y'));
             var previousCanvas=Number(heye.defaults.integerForKey('heye-canvas-size'))||704;
             // Preserve the doll's centre and baseline when adding transparent margins.
-            x-=(HeYeMotion.canvasSize-previousCanvas)/2*heye.size/HeYeMotion.referenceSize;
+            x-=(HeYeMotion.canvasSize-previousCanvas)/2*hextent()/HeYeMotion.canvasSize;
             hplace(x,y,hscreenAt(x+hextent()/2,y+hextent()/2));
         } else hreset();
         hsave();

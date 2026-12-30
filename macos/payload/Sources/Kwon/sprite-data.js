@@ -1,7 +1,7 @@
 /* Approved complete 640 x 640 cat artwork. */
 var VRSKwonCore = {};
 var KwonSprites = {
-  "version": "2.4.0",
+  "version": "2.4.1",
   "width": 640,
   "height": 640,
   "defaultSize": 256,

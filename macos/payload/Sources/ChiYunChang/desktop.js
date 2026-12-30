@@ -19,7 +19,7 @@ var chi = {
 function hmousePass() {
     if (!chi.panel || chi.dragging) return;
     var p=$.NSEvent.mouseLocation,f=hrect(chi.panel.frame);
-    var zone=ChiMotion.hitTest((Number(p.x)-f.x)/chi.size,1-(Number(p.y)-f.y)/chi.size,chi.pose);
+    var zone=ChiMotion.hitTest((Number(p.x)-f.x)/f.width,1-(Number(p.y)-f.y)/f.height,chi.pose);
     chi.panel.ignoresMouseEvents=chi.passThrough || !zone;
 }
 
@@ -53,10 +53,17 @@ function hsave() {
     chi.defaults.setIntegerForKey(chi.size, 'chi-size');
     chi.defaults.setBoolForKey(true, 'chi-has-position');
 }
+// The original menu tags and saved sizes identify presets. Every pose uses
+// the same canvas scale, calibrated from the idle artwork at 5% opacity.
+function hextent() {
+    var factor = chi.size === 192 ? 1 : chi.size === 320 ? 1.85 : 1.45;
+    return 154 * factor * 1254 / (1149 * ChiMotion.layout.scale);
+}
 function hplace(x, y, screen) {
-    var p = ChiMotion.clampPosition(x, y, chi.size, chi.size, screen);
-    chi.panel.setFrameDisplay($.NSMakeRect(p.x, p.y, chi.size, chi.size), true);
-    chi.view.setFrameSize($.NSMakeSize(chi.size, chi.size));
+    var side = hextent();
+    var p = ChiMotion.clampPosition(x, y, side, side, screen);
+    chi.panel.setFrameDisplay($.NSMakeRect(p.x, p.y, side, side), true);
+    chi.view.setFrameSize($.NSMakeSize(side, side));
     hpositionOS();
 }
 function hrestorePet(){
@@ -72,7 +79,7 @@ function hrestorePet(){
 function hreset() {
     if(chi.hidden)hrestorePet();
     var screen = hrect($.NSScreen.mainScreen.visibleFrame);
-    hplace(screen.x + screen.width - chi.size - 24, screen.y + 16, screen);
+    hplace(screen.x + screen.width - hextent() - 24, screen.y + 16, screen);
     chi.hidden = false;
     chi.panel.orderFrontRegardless;
     chi.passThrough = false;
@@ -82,8 +89,8 @@ function hreset() {
 }
 function hresize(size) {
     var f = hrect(chi.panel.frame);
-    var x = f.x + (f.width-size)/2;
     chi.size = size;
+    var x = f.x + (f.width-hextent())/2;
     hplace(x, f.y, hscreenAt(f.x+f.width/2, f.y+f.height/2));
     hsave();
     hmenuState();
@@ -427,7 +434,7 @@ ObjC.registerSubclass({
         'mouseDown:': function () {
             if(chi.dragging||chi.hidden||chi.passThrough||chi.motion.paused||chi.motion.scene)return;
             var p = $.NSEvent.mouseLocation, f = hrect(chi.panel.frame);
-            var zone=ChiMotion.hitTest((Number(p.x)-f.x)/chi.size,1-(Number(p.y)-f.y)/chi.size,chi.pose);
+            var zone=ChiMotion.hitTest((Number(p.x)-f.x)/f.width,1-(Number(p.y)-f.y)/f.height,chi.pose);
             if (!zone || (chi.motion.tap&&zone!=='body')) return;
             chi.dragging = {x:Number(p.x), y:Number(p.y), wx:f.x, wy:f.y, moved:false, zone:zone,
                 lastX:Number(p.x),lastAt:Date.now()};
@@ -537,7 +544,7 @@ function run() {
         chi.controller = $.VRSChiPetController.alloc.init;
         // Borderless, non-activating panel. No input monitoring / Accessibility access.
         chi.panel = $.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer(
-            $.NSMakeRect(0,0,chi.size,chi.size), 128, 2, false
+            $.NSMakeRect(0,0,hextent(),hextent()), 128, 2, false
         );
         chi.panel.title = '池允昌桌宠 1.2.0';
         chi.panel.opaque = false;
@@ -547,7 +554,7 @@ function run() {
         chi.panel.hidesOnDeactivate = false;
         chi.panel.releasedWhenClosed = false;
         chi.panel.collectionBehavior = 1 | 16 | 256;
-        chi.view = $.VRSChiPetView.alloc.initWithFrame($.NSMakeRect(0,0,chi.size,chi.size));
+        chi.view = $.VRSChiPetView.alloc.initWithFrame($.NSMakeRect(0,0,hextent(),hextent()));
         chi.panel.contentView = chi.view;
         chi.osPanel=$.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(0,0,300,82),128,2,false);
         chi.osPanel.opaque=false;chi.osPanel.backgroundColor=$.NSColor.clearColor;chi.osPanel.hasShadow=false;
@@ -563,7 +570,7 @@ function run() {
         if (chi.defaults.boolForKey('chi-has-position')) {
             var x=Number(chi.defaults.doubleForKey('chi-x'));
             var y=Number(chi.defaults.doubleForKey('chi-y'));
-            hplace(x,y,hscreenAt(x+chi.size/2,y+chi.size/2));
+            hplace(x,y,hscreenAt(x+hextent()/2,y+hextent()/2));
         } else hreset();
         chi.panel.orderFrontRegardless;
         chi.pose = chi.motion.advance(Date.now());

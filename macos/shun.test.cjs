@@ -8,6 +8,36 @@ const dir = path.resolve(process.argv[2]);
 const Engine = require(path.join(dir, 'engine.js'));
 const {states, files} = require(path.join(dir, 'frames.json'));
 const hashes = require(path.join(dir, 'artwork-sha256.json'));
+// The renderer maps the engine's daily states to two frame sequences.
+const renderer = {ObjC: {import() {}}};
+require('node:vm').runInNewContext(fs.readFileSync(path.join(dir, 'pet.js'), 'utf8'), renderer);
+const sheet = renderer.vrsExposure;
+assert.equal(sheet.length, 76);
+const used = new Set();
+const tail = [];
+let start = 0;
+for (const [end, id] of sheet) {
+  assert(Number.isInteger(id) && id >= 0 && id < 60);
+  assert(Number.isInteger(end) && end - start >= 1000 / 30);
+  if (id >= 7 && id <= 10) tail.push([start, end, id]);
+  for (const hug of [false, true]) {
+    const key = (hug ? 'vrs-u-' : 'vrs-') + id;
+    for (const t of [start, end - 1, start + 10729]) assert.equal(renderer.vrsCel(t, hug), key);
+    used.add(key + '.png');
+  }
+  start = end;
+}
+assert.equal(start, 10729);
+assert.equal(used.size, 120);
+assert.deepEqual(tail, [
+  [1769,1944,8], [1944,2259,7], [2259,2441,8], [2606,2796,9], [2796,3161,10], [3161,3376,9],
+  [6595,6785,9], [6785,7150,10], [7150,7365,9], [7610,7785,8], [7785,8100,7], [8100,8282,8]
+]);
+for (const name of used) {
+  const data = fs.readFileSync(path.join(dir, 'assets', name));
+  assert.equal(digest.createHash('sha256').update(data).digest('hex'), hashes[name], name);
+}
+console.log('AsaiShun: 120 idle images, 76 cues per pose and original tail timing passed.');
 const names = Object.keys(states).filter(k => k.startsWith('daily_'));
 assert.equal(names.length, 16);
 const ref = states.daily_plain_rest;

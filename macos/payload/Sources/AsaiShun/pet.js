@@ -1,3 +1,12 @@
+
+/* VRS 3.2.12. Use the same exposure sheet as the offline frame viewer.
+   The clock is the host's pause-aware elapsed time, in milliseconds. */
+var vrsExposure=[[420,0],[462,1],[500,2],[536,3],[571,4],[607,5],[646,6],[698,11],[812,12],[868,13],[910,14],[950,15],[987,16],[1023,17],[1066,18],[1113,19],[1165,20],[1221,21],[1769,0],[1944,8],[2259,7],[2441,8],[2606,0],[2796,9],[3161,10],[3376,9],[4336,0],[4389,22],[4431,23],[4469,24],[4504,25],[4543,26],[4584,27],[4644,28],[4729,29],[4779,30],[4821,31],[4858,32],[4893,33],[4930,34],[4971,35],[5017,36],[5069,37],[5123,38],[5445,0],[5485,50],[5521,51],[5556,52],[5596,53],[5663,54],[5708,55],[5746,56],[5792,57],[5834,58],[5879,59],[6595,0],[6785,9],[7150,10],[7365,9],[7610,0],[7785,8],[8100,7],[8282,8],[9072,0],[9128,39],[9169,40],[9209,41],[9253,42],[9314,43],[9359,44],[9398,45],[9434,46],[9476,47],[9522,48],[9576,49],[10729,0]];
+function vrsCel(nowMs, hugging) {
+    var t=Math.max(0,Number(nowMs)||0)%10729, i=0;
+    while (i<vrsExposure.length-1 && t>=vrsExposure[i][0]) ++i;
+    return (hugging?'vrs-u-':'vrs-')+vrsExposure[i][1];
+}
 /* macOS JavaScript for Automation / AppKit adapter. */
 ObjC.import('Cocoa');
 
@@ -37,17 +46,25 @@ function run() {
     if (pref && ObjC.unwrap(pref) != null) engine[key] = !!defaults.boolForKey(key);
   });
   var logicalWidth = frames.logicalWidth, logicalHeight = frames.logicalHeight;
-  // Match the small black-haired companion in the supplied screenshot.
-  // Scale the complete character uniformly; never change the artwork.
-  // The transparent window is larger, but the visible pet keeps the exact v0.3 scale.
-  // 440/320 = 1.375, so every old window preset is multiplied by 1.375.
+  // Keep old preset IDs in preferences, including widths rounded by AppKit.
   var smallWidth = 206.25;
-  var width = Number(defaults.doubleForKey('width')) || 343.75;
-  // Migrate common widths saved by v0.3-v0.3.8 back to the original visual-size equivalents.
-  if (Math.abs(width - 150) < 2 || Math.abs(width - 175) < 2 || Math.abs(width - 195) < 2) width = 206.25;
-  else if (Math.abs(width - 250) < 3 || Math.abs(width - 292) < 3) width = 343.75;
-  else if (Math.abs(width - 320) < 3) width = 440;
-  width = Math.max(smallWidth, Math.min(550, width));
+  function restorePreset(width) {
+    if (Math.abs(width - 150) < 2 || Math.abs(width - 175) < 2 || Math.abs(width - 195) < 2 ||
+        Math.abs(width - smallWidth) < 1) return smallWidth;
+    if (Math.abs(width - 250) < 3 || Math.abs(width - 292) < 3 || Math.abs(width - 343.75) < 1) return 343.75;
+    if (Math.abs(width - 320) < 3 || Math.abs(width - 440) < 1) return 440;
+    return Math.max(smallWidth, Math.min(550, width));
+  }
+  function displayWidth(preset) {
+    var factor = preset === smallWidth ? 1 : preset === 343.75 ? 1.45 : preset === 440 ? 1.85 : 0;
+    if (!factor) return preset;
+    // Both daily idles have 608 visible rows at 5% opacity. This scale applies
+    // to the entire logical stage, including the older cropped animations.
+    var idle = frames.states.daily_plain_rest;
+    return 149 * factor * logicalWidth * idle.crop[3] / (608 * idle.dest[3]);
+  }
+  var presetWidth = restorePreset(Number(defaults.doubleForKey('width')) || 343.75);
+  var width = displayWidth(presetWidth);
   var height = width * logicalHeight / logicalWidth;
   var window, view, timer, handler, menu, statusItem, osRuntime, osToggleItem;
   var images = {}, press = null, lastDragX = 0, lastPose = null;
@@ -61,6 +78,13 @@ function run() {
     familyItem.enabled = state === 'ready';
   }
 
+  ['vrs-', 'vrs-u-'].forEach(function (prefix) {
+    var ref = frames.files[prefix === 'vrs-u-' ? 'daily_hug_rest' : 'daily_plain_rest'];
+    for (var i = 0; i < 60; i++) {
+      var key = prefix + i;
+      frames.files[key] = {file:key + '.png', width:ref.width, height:ref.height};
+    }
+  });
   Object.keys(frames.files).forEach(function (key) {
     var image = $.NSImage.alloc.initWithContentsOfFile(resourceDir + '/assets/' + frames.files[key].file);
     if (!image || ObjC.unwrap(image) == null) throw new Error('Missing image: ' + frames.files[key].file);
@@ -72,7 +96,7 @@ function run() {
     var r = window.frame;
     defaults.setDoubleForKey(r.origin.x, 'x');
     defaults.setDoubleForKey(r.origin.y, 'y');
-    defaults.setDoubleForKey(r.size.width, 'width');
+    defaults.setDoubleForKey(presetWidth, 'width');
     defaults.setBoolForKey(true, 'hasPosition');
     defaults.setIntegerForKey(engine.daily.style, 'shunIdleStyle');
     defaults.setBoolForKey(engine.companionsEnabled, 'companionsEnabled');
@@ -105,7 +129,8 @@ function run() {
   }
   function resize(newWidth) {
     var r = window.frame, cx = r.origin.x + r.size.width / 2;
-    width = newWidth; height = width * logicalHeight / logicalWidth;
+    presetWidth = newWidth;
+    width = displayWidth(presetWidth); height = width * logicalHeight / logicalWidth;
     var origin = fitOrigin(cx - width / 2, r.origin.y, width, height,
       screenAt(cx, r.origin.y + r.size.height / 2));
     window.setFrameDisplay($.NSMakeRect(origin.x, origin.y, width, height), true);
@@ -119,7 +144,13 @@ function run() {
     if (pose.frame.indexOf('family') === 0 && !engine.birthdayOpen(Date.now())) pose = engine.pose(Date.now());
     lastPose = pose;
     var spec = frames.states[pose.frame] || frames.states.idle;
-    var image = images[spec.asset], file = frames.files[spec.asset];
+    var key = spec.asset;
+    // Keep the engine's original state name for the menu and OS. Its idle
+    // clock stops on pause and resets after a special, sleep or a U nuzzle.
+    if (/^daily_(plain|hug)_(rest|up|down)$/.test(pose.frame)) {
+      key = vrsCel(engine.daily.wag, pose.frame.indexOf('daily_hug_') === 0);
+    }
+    var image = images[key], file = frames.files[key];
     var scale = Number(view.bounds.size.width) / logicalWidth;
     var d = spec.dest, c = spec.crop;
     var top = d[1] + pose.dy, x = d[0];
@@ -304,7 +335,7 @@ function run() {
     menu.addItem(m);
     return m;
   }
-  var title = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('浅井骏 · v0.4.4 双待机',$(),'');
+  var title = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('浅井骏 · v0.4.5 双待机',$(),'');
   title.enabled = false;menu.addItem(title);
   menu.addItem($.NSMenuItem.separatorItem);
   ['普通待机','抱 U 待机','随机切换'].forEach(function (name, i) {

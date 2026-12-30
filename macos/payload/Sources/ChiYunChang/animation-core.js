@@ -1,3 +1,12 @@
+
+/* VRS 3.2.11. Use the same exposure sheet as the offline frame viewer.
+   The clock is the host's pause-aware elapsed time, in milliseconds. */
+var vrsExposure=[[420,0],[515,1],[599,2],[779,3],[879,2],[999,1],[1769,0],[1944,8],[2259,7],[2441,8],[2606,0],[2796,9],[3161,10],[3376,9],[4336,0],[4424,4],[4515,5],[4678,6],[4774,5],[4885,4],[5445,0],[5549,4],[5639,5],[5755,4],[6595,0],[6785,9],[7150,10],[7365,9],[7610,0],[7785,8],[8100,7],[8282,8],[9072,0],[9197,1],[9417,0],[9532,1],[9644,2],[9789,1],[10729,0]];
+function vrsCel(nowMs, hugging) {
+    var t=Math.max(0,Number(nowMs)||0)%10729, i=0;
+    while (i<vrsExposure.length-1 && t>=vrsExposure[i][0]) ++i;
+    return (hugging?'vrs-u-':'vrs-')+vrsExposure[i][1];
+}
 /* Shared, dependency-free controller for the native Mac app and offline preview. */
 var ChiMotion = (function () {
     'use strict';
@@ -7,6 +16,7 @@ var ChiMotion = (function () {
     var scenes={"mac":[["mac1",1100],["mac2",1350],["mac3",1230],["mac4",1150],["mac5",1280]],"joke":[["joke1",1950],["joke2",1350],["joke3",980],["joke4",1250],["joke5",1100]],"gift":[["gift1",720],["gift2",920],["gift3",720],["gift4",1000],["giftHover",840],["giftPeek",1000],["giftPress",480],["giftHover",520],["giftPeek",880],["giftPress",560],["giftGiggle",1560],["gift5",1200]]};
     var offsets={"mac1":[0,-2],"mac2":[-0.5,-2.5],"mac3":[-0.5,-2],"mac4":[-1.5,-2.5],"mac5":[-1.5,-3.5],"joke1":[0,-0.5],"joke2":[-1,-3.5],"joke3":[-0.5,-2],"joke4":[-0.5,-3],"joke5":[-4.5,-5],"gift1":[-0.5,-0.5],"gift2":[-1.5,-1.5],"gift3":[-2.5,-1.5],"gift4":[-3,-2],"gift5":[-1,-1],"giftPeek":[-3,-2],"giftPress":[-3.5,-3],"giftHover":[-3,-2.5],"giftGiggle":[-2,-1.5]};
     frames=frames.concat(Object.keys(offsets));
+    for(var celIndex=0;celIndex<=10;celIndex++)frames.push('vrs-'+celIndex);
     function birthday(now){
         var d=new Date(now);
         return d.getMonth()===1 && d.getDate()===5;
@@ -139,6 +149,7 @@ var ChiMotion = (function () {
         else if(this.mode==='drowsy'){p.frame=(Math.floor(age/2500)%3===0)?'drowsy':'doze';}
         else if(t<this.blinkUntil)p.frame='blink';
         else if(t<this.idleUntil)p.frame=this.idleFrame;
+        else if(this.mode==='idle'&&typeof vrsCel==='function')p.frame=vrsCel(age,false);
         return p;
     };
     Motion.prototype._commitTap=function(){
@@ -200,9 +211,11 @@ var ChiMotion = (function () {
         var q=imagePoint(x,y,p),mask=typeof ChiHitMasks!=='undefined'?ChiHitMasks[p.frame]:null;
         if(q.x<0||q.x>=1||q.y<0||q.y>=1)return null;
         if(mask&&mask[Math.floor(q.y*64)].charAt(Math.floor(q.x*64))!=='1')return null;
-        if(q.y<.30&&((q.x>.19&&q.x<.45)||(q.x>.67&&q.x<.96)))return 'ear';
+        var earLeft=p.frame==='vrs-3' ? .18 : .19;
+        if(q.y<.30&&((q.x>earLeft&&q.x<.45)||(q.x>.67&&q.x<.96)))return 'ear';
         var tailMax=p.frame==='sleep'?.33:.32;
         if(q.x<tailMax&&q.y>.55)return 'tail';
+        if((p.frame==='vrs-7'||p.frame==='vrs-8')&&q.x<.19&&q.y>.48)return 'tail';
         return 'body';
     }
     return{scenes:scenes,offsets:offsets,birthday:birthday,Motion:Motion,frames:frames,layout:layout,clampPosition:clampPosition,hitTest:hitTest,imagePoint:imagePoint};
