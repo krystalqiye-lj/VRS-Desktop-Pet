@@ -41,6 +41,21 @@ console.log('AsaiShun: 120 idle images, 76 cues per pose and original tail timin
 const names = Object.keys(states).filter(k => k.startsWith('daily_'));
 assert.equal(names.length, 16);
 const ref = states.daily_plain_rest;
+// Both idle sequences use 704px cels. The sleep drawing uses its own
+// canvas. Check the two sole contact points in the shared window space.
+const sleep = states.sleep;
+const nap = files[sleep.asset];
+assert.equal(nap.file, 'sleep-original.png');
+const sleepData = fs.readFileSync(path.join(dir, 'assets', nap.file));
+assert.equal(digest.createHash('sha256').update(sleepData).digest('hex'), hashes[nap.file]);
+assert.deepEqual([sleepData.readUInt32BE(16), sleepData.readUInt32BE(20), sleepData[25]], [1254, 1254, 6]);
+assert.deepEqual(sleep.crop, [0, 0, 1254, 1254]);
+const point = (state, x, y) => [x, y].map((v, i) =>
+  state.dest[i] + (v - state.crop[i]) * state.dest[i + 2] / state.crop[i + 2]);
+for (const [awake, asleep] of [[[365.5,655],[639.5,1183]], [[470.5,650],[832.5,1174]]]) {
+  const a = point(ref, ...awake), b = point(sleep, ...asleep);
+  assert(a.every((v, i) => Math.abs(v - b[i]) < 0.5), 'Sleep sole shifted');
+}
 for (const key of names) {
   const spec = states[key], file = files[spec.asset];
   assert.deepEqual(spec.dest, ref.dest);

@@ -1,5 +1,5 @@
 
-/* VRS 3.2.12. Use the same exposure sheet as the offline frame viewer.
+/* VRS 3.2.13. Use the same exposure sheet as the offline frame viewer.
    The clock is the host's pause-aware elapsed time, in milliseconds. */
 var vrsExposure=[[420,0],[462,1],[500,2],[536,3],[571,4],[607,5],[646,6],[698,11],[812,12],[868,13],[910,14],[950,15],[987,16],[1023,17],[1066,18],[1113,19],[1165,20],[1221,21],[1769,0],[1944,8],[2259,7],[2441,8],[2606,0],[2796,9],[3161,10],[3376,9],[4336,0],[4389,22],[4431,23],[4469,24],[4504,25],[4543,26],[4584,27],[4644,28],[4729,29],[4779,30],[4821,31],[4858,32],[4893,33],[4930,34],[4971,35],[5017,36],[5069,37],[5123,38],[5445,0],[5485,50],[5521,51],[5556,52],[5596,53],[5663,54],[5708,55],[5746,56],[5792,57],[5834,58],[5879,59],[6595,0],[6785,9],[7150,10],[7365,9],[7610,0],[7785,8],[8100,7],[8282,8],[9072,0],[9128,39],[9169,40],[9209,41],[9253,42],[9314,43],[9359,44],[9398,45],[9434,46],[9476,47],[9522,48],[9576,49],[10729,0]];
 function vrsCel(nowMs, hugging) {
@@ -335,7 +335,7 @@ function run() {
     menu.addItem(m);
     return m;
   }
-  var title = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('浅井骏 · v0.4.5 双待机',$(),'');
+  var title = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('浅井骏 · v0.4.6 双待机',$(),'');
   title.enabled = false;menu.addItem(title);
   menu.addItem($.NSMenuItem.separatorItem);
   ['普通待机','抱 U 待机','随机切换'].forEach(function (name, i) {

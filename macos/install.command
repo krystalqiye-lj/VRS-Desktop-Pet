@@ -1,5 +1,5 @@
 #!/bin/bash
-# VRS Desktop Pet macOS Apple Silicon v3.2.12 single-package release installer
+# VRS Desktop Pet macOS Apple Silicon v3.2.13 single-package release installer
 set -euo pipefail
 
 tmp='' token='' pid_file=''
@@ -112,7 +112,7 @@ for frame in family1 family2 family3 family4 family5 family6 family7; do
   [[ -s "$sources/AsaiShun/assets/$frame.png" ]] || fail "浅井骏的全家福画面缺失，请重新完整解压。"
 done
 
-echo "正在构建 VRS Desktop Pet v3.2.12……"
+echo "正在构建 VRS Desktop Pet v3.2.13……"
 built="$tmp/VRS Desktop Pet.app"
 /bin/cat "$src/update-core.js" "$src/manager.js" > "$tmp/manager.js"
 /usr/bin/osacompile -l JavaScript -s -o "$built" "$tmp/manager.js"
@@ -150,7 +150,7 @@ asai_app="$built/Contents/Helpers/AsaiShun.app"
 /usr/bin/osacompile -l JavaScript -s -o "$asai_app" "$sources/AsaiShun/pet.js"
 /usr/bin/ditto "$sources/AsaiShun/assets" "$asai_app/Contents/Resources/assets"
 for f in engine.js os-core.js os-ui.js frames.json artwork-sha256.json; do [[ -f "$sources/AsaiShun/$f" ]] && /bin/cp "$sources/AsaiShun/$f" "$asai_app/Contents/Resources/$f"; done
-configure_helper "$asai_app" "com.vrs.desktop.merged.asai" "VRS · 浅井骏" "0.4.5" "4501"
+configure_helper "$asai_app" "com.vrs.desktop.merged.asai" "VRS · 浅井骏" "0.4.6" "4601"
 /usr/bin/codesign --force --sign - "$asai_app"
 
 # 权时焕
@@ -195,8 +195,8 @@ set_plist_string "$plist" CFBundleIdentifier "com.vrs.desktop.merged"
 set_plist_string "$plist" CFBundleName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleDisplayName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleIconFile "VRS.icns"
-set_plist_string "$plist" CFBundleShortVersionString "3.2.12"
-set_plist_string "$plist" CFBundleVersion "3212"
+set_plist_string "$plist" CFBundleShortVersionString "3.2.13"
+set_plist_string "$plist" CFBundleVersion "3213"
 set_plist_bool "$plist" LSUIElement true
 set_plist_bool "$plist" NSHighResolutionCapable true
 set_plist_bool "$plist" LSMultipleInstancesProhibited true
@@ -250,7 +250,7 @@ lsreg='/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServic
 /usr/bin/touch "$target"
 
 echo ""
-echo "VRS Desktop Pet v3.2.12 安装完成。"
+echo "VRS Desktop Pet v3.2.13 安装完成。"
 echo "应用位置：$target"
 
 # LaunchServices can accept a request while macOS is waiting for approval.
