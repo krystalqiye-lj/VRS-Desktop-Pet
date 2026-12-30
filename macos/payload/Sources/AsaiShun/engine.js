@@ -16,15 +16,6 @@
     coax: {intro: 2300, wait: 6000, response: 2000, maximum: 10300},
     omamori: {intro: 9800, wait: 0, response: 0, maximum: 9800}
   };
-  // Each entry is a complete, registered drawing from the approved idle loops.
-  // Only the quiet pose below consults this player. Landing and gaze still use
-  // the original idle artwork. Times are milliseconds of awake, free idle.
-  var plainTail = [
-    ['rest',850],['up',310],['rest',190],['down',320],['rest',1730],
-    ['down',350],['rest',220],['up',280],['rest',1430],
-    ['up',310],['rest',200],['down',290],['rest',270]
-  ];
-  var hugTail = [['rest',790],['down',260],['rest',2740],['down',320],['rest',580]];
   var nuzzle = [
     ['half',60],['smile_up',250],['smile',170],['smile_down',270],
     ['lean',110],['rub_up',270],['rub',180],['rub_down',240],['rub',280],
@@ -35,7 +26,7 @@
   function lengthOf(clip) {
     return clip.reduce(function (sum, part) { return sum + part[1]; }, 0);
   }
-  var wagLength = [lengthOf(plainTail), lengthOf(hugTail)], rubLength = lengthOf(nuzzle);
+  var rubLength = lengthOf(nuzzle);
   function drawing(clip, elapsed) {
     for (var i = 0; i < clip.length; i++) {
       if (elapsed < clip[i][1]) return clip[i][0];
@@ -48,8 +39,31 @@
     this.swapIn = Infinity; this.rub = -1;
     // Keep idle scheduling independent of all existing OS and interaction rolls.
     this.seed = Math.abs(Math.floor(now)) % 2147483646 + 1;
+    this.quietSeed=(this.seed*97)%2147483646+1; this.waitQuiet();
     this.rubIn = this.delay(5700, 7300);
   }
+  // A quiet cue uses a separate clock. Brief visits by a companion do not
+  // reset its countdown, even if they are more frequent than the quiet cues.
+  var quietCues=[[[42,1],[38,2],[36,3],[35,4],[36,5],[39,6],[52,11],[114,12],[56,13],[42,14],[40,15],[37,16],[36,17],[43,18],[47,19],[52,20],[56,21]],[[53,22],[42,23],[38,24],[35,25],[39,26],[41,27],[60,28],[85,29],[50,30],[42,31],[37,32],[35,33],[37,34],[41,35],[46,36],[52,37],[54,38]],[[56,39],[41,40],[40,41],[44,42],[61,43],[45,44],[39,45],[36,46],[42,47],[46,48],[54,49]],[[40,50],[36,51],[35,52],[40,53],[67,54],[45,55],[38,56],[46,57],[42,58],[45,59]],[[65,7],[59,8],[56,9],[55,10],[64,60],[75,61],[94,62],[66,63],[56,64],[56,65],[54,66],[50,67],[52,68],[55,69],[69,70],[91,71],[72,72],[58,73],[54,74],[52,75],[56,76],[61,77],[78,78],[75,79],[72,80],[72,81]]];
+  DailyIdle.prototype.delayQuiet=function(){
+    this.quietSeed=this.quietSeed*16807%2147483647;
+    return this.quietSeed/2147483647;
+  };
+  DailyIdle.prototype.waitQuiet=function(){
+    this.currentCue=-1; this.cel=0;
+    this.quietIn=20000+Math.floor(20000*this.delayQuiet());
+  };
+  DailyIdle.prototype.drawQuiet=function(dt) {
+    if(this.currentCue<0) return false;
+    this.cueAge+=dt;
+    var seq=quietCues[this.currentCue], age=this.cueAge;
+    for(var i=0;i<seq.length;i++){
+      if(age<seq[i][0]){this.cel=seq[i][1];return true;}
+      age-=seq[i][0];
+    }
+    this.waitQuiet();
+    return false;
+  };
   DailyIdle.prototype.delay = function (low, high) {
     this.seed = this.seed * 48271 % 2147483647;
     return low + Math.floor((high-low+1) * this.seed / 2147483647);
@@ -59,6 +73,7 @@
     this.style = style;
     this.swapIn = style === 2 ? this.delay(18000,36000) : Infinity;
     if (style === 2 || this.hug === (style === 1)) return;
+    if(this.currentCue>=0)this.waitQuiet();
     this.hug = style === 1;
     this.last = null; this.wag = 0; this.rub = -1;
     this.rubIn = this.delay(5700,7300);
@@ -71,6 +86,9 @@
       this.wag = 0;
       if (this.rub >= 0) { this.rub = -1; this.rubIn = this.delay(5700,7300); }
     }
+    if(previous===null&&this.currentCue>=0)this.waitQuiet();
+    if(this.currentCue<0)this.quietIn-=dt;
+    if(this.drawQuiet(dt))return this.hug?'daily_hug_rest':'daily_plain_rest';
     this.swapIn -= dt;
     if (this.hug) this.rubIn -= dt;
     this.wag += dt;
@@ -92,7 +110,12 @@
     }
     var prefix = this.hug ? 'daily_hug_' : 'daily_plain_';
     if (blinking) return prefix + (blink < 60 || blink > 175 ? 'half' : 'closed');
-    return prefix + drawing(this.hug ? hugTail : plainTail, this.wag % wagLength[this.hug ? 1 : 0]);
+    if(!pointerDown&&this.quietIn<=0&&this.wag>=350&&available>1850) {
+      this.currentCue=Math.min(4,Math.floor(this.delayQuiet()*8));
+      this.cueAge=0;
+      this.drawQuiet(0);
+    }
+    return prefix+'rest';
   };
 
   function PetEngine(now, random) {
@@ -400,7 +423,7 @@
         if (this.special) { frame = this.specialFrame(now); dy = Math.sin((now - this.specialStart) / 1400) * 0.45; }
         else if (this.companion) { frame = this.companionFrame(now); dy = Math.sin((now - this.companionStart) / 1200) * 0.45; }
         else {
-          if (now >= this.nextBlink) {
+          if (now >= this.nextBlink && this.daily.currentCue<0) {
             this.blinkStart = now; this.nextBlink = now + 3200 + this.random() * 3400;
           }
           // Fit the rub into a free slot without delaying pets, specials or sleep.

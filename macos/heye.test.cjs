@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {createHash} = require('node:crypto');
 
 // Load the same globals that the Mac installer concatenates for JXA.
 const dir = process.argv[2] || path.join(__dirname, 'payload/Sources/HeYe');
@@ -32,6 +33,11 @@ for (const name of art) {
   if (!process.argv[2] && !HeYeWolf.isHug(name)) continue;
   const bytes = fs.readFileSync(path.join(dir, 'base-frames', name + '.png'));
   assert.equal(bytes.toString('hex',0,8), '89504e470d0a1a0a', name);
+  if (name === 'hug-sleep-lift0') {
+    // The approved drawing keeps the raised tuft and both hands around U.
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),
+      'f4328c7354842114b6344fce68c7b39e21e8ac05eaa16778bce096a5414a74b0');
+  }
   if (HeYeWolf.isHug(name)) {
     assert.equal(bytes.readUInt32BE(16), 832, name);
     assert.equal(bytes.readUInt32BE(20), 832, name);
@@ -43,6 +49,43 @@ if (process.argv[2]) {
     .map(name => fs.readFileSync(path.join(dir, name + '.js'), 'utf8')).join('');
   new vm.Script(script);
   for (let i=0;i<7;i++) assert(fs.statSync(path.join(dir,'assets','heye_gift'+i+'.png')).size > 0);
+}
+// Exercise the native frame selector without launching the AppKit event loop.
+context.ObjC = {import() {}, registerSubclass() {}};
+vm.runInContext(fs.readFileSync(path.join(dir, 'desktop.js'), 'utf8'), context);
+const {hvPictureKey} = context;
+for (const [side, ear] of [['left', 2], ['right', 4]]) {
+  const pet = doll(PHONE), tails = new Set();
+  pet.touchEar(0, side);
+  for (let ms = 0; ms < 2600; ms += 20) {
+    const pose = pet.advance(ms);
+    assert.equal(hvPictureKey(pose, pet), null);
+    assert(pose.tap.every(key => art.has(key)));
+    assert.equal(pose.tap[2], pose.frame);
+    if (ms === 400) assert.equal(pose.tap[1], 'tap-smile-' + ear);
+    if (ms >= 1700) assert.equal(pose.frame, 'work');
+    tails.add(pose.tap[0]);
+  }
+  assert.equal(tails.size, 6);
+  assert.equal(hvPictureKey(pet.advance(2600), pet), 'vrs-0');
+}
+for (const style of [PHONE, CUSHION]) {
+  for (const [random, sequence] of [[.1,[1,2,3,2,1]], [.4,[4,5,6,5,4]], [.8,[8,7,8,0,9,10,9]]]) {
+    const pet = doll(style, random), seen = [];
+    pet.nextHugAt = pet.nextWorkAt = pet.blinkAt = Infinity;
+    const due = pet.nextEarAt;
+    assert(due >= 20 && due <= 40);
+    for (let ms = 20; ms <= due * 1000 + 1800; ms += 20) {
+      const pose = pet.advance(ms);
+      if (!pet.cue) continue;
+      assert(pet.time >= due - 1e-8);
+      assert.equal(hvPictureKey(pose, pet), (style === PHONE ? 'vrs-' : 'vrs-u-') + pose.quietCel);
+      if (seen.at(-1) !== pose.quietCel) seen.push(pose.quietCel);
+      assert(pet.nextEarAt - pet.cueEnd >= 20 && pet.nextEarAt - pet.cueEnd <= 40);
+    }
+    assert.deepEqual(seen, sequence);
+    assert.equal(pet.cue, null);
+  }
 }
 
 const direct = doll(CUSHION);
@@ -99,7 +142,7 @@ assert.equal(tick(m, 800).frame, 'hug-idle0');
 m.startDoze(m.last, true);
 assert.equal(tick(m, 3600).frame, 'hug-sleep0');
 assert.equal(hitTest(m.pose(), 419, 610), 'body');
-assert.equal(m.beginDrag(m.last).frame, 'sleep-lift');
+assert.equal(m.beginDrag(m.last).frame, 'hug-sleep-lift0');
 m.endDrag(m.last);
 assert.equal(tick(m, 800).frame, 'hug-sleep0');
 assert.equal(m.click(m.last).mode, 'waking');
@@ -110,6 +153,39 @@ assert.match(tick(m, 10000).frame, /^hug-/);
 m.setIdleStyle(PHONE);
 assert.equal(m.hugSince, -1);
 assert(!m.pose().frame.startsWith('hug-'));
+
+for (const deep of [false, true]) {
+  const pet = doll(CUSHION);
+  pet.startDoze(0, deep);
+  assert.equal(tick(pet, 4100).frame, 'hug-sleep0');
+  // Pick up again during both the release delay and the landing itself.
+  for (const release of [60, 260, 800]) {
+    assert.equal(pet.beginDrag(pet.last).frame, 'hug-sleep-lift0');
+    for (let i = 0; i < 100; i++) {
+      pet.dragVelocity(900 * Math.sin(i));
+      const p = pet.advance(pet.last + 20);
+      assert.equal(p.frame, 'hug-sleep-lift0');
+      assert.equal(p.source, 'sleep-lift');
+      assert.equal(hvPictureKey(p, pet), null);
+      assert.deepEqual([p.angle, p.scaleX, p.scaleY], [0, 1, 1]);
+      assert.deepEqual([p.wolf.left, p.wolf.right, p.wolf.tail], [-8, 8, 5]);
+    }
+    assert.equal(pet.endDrag(pet.last).frame, 'hug-sleep-lift0');
+    for (let age = 20; age <= release; age += 20) {
+      const p = pet.advance(pet.last + 20);
+      assert.match(p.frame, /^hug-sleep(?:-lift|-land)?0$/);
+      if (age < 120) assert.equal(p.frame, 'hug-sleep-lift0');
+      if (age > 120 && age < 700) assert.equal(p.frame, 'hug-sleep-land0');
+      assert.deepEqual([p.angle, p.scaleX, p.scaleY], [0, 1, 1]);
+    }
+  }
+  assert.equal(pet.pose().frame, 'hug-sleep0');
+  assert.equal(pet.mode, deep ? 'sleeping' : 'dozing');
+}
+const unheld = doll(PHONE);
+unheld.startDoze(0, true);
+tick(unheld, 4100);
+assert.equal(unheld.beginDrag(unheld.last).frame, 'sleep-lift');
 
 // Sample both ends of the random range. In mixed mode, only time spent
 // sitting with U counts toward a curl. Automatic actions never defer sleep.

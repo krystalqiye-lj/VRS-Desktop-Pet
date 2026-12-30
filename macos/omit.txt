@@ -115,7 +115,6 @@ Sources/Kwon/assets/cat/pat.png
 Sources/Kwon/assets/cat/sleep.png
 Sources/Kwon/assets/cat/smile.png
 Sources/Kwon/assets/props/orange.png
-Sources/Kwon/assets/tail-frames/blink--drop-1.png
 Sources/Kwon/assets/tail-frames/blink--drop-3.png
 Sources/Kwon/assets/tail-frames/blink--drop-4.png
 Sources/Kwon/assets/tail-frames/blink--idle-2.png
@@ -182,7 +181,6 @@ Sources/Kwon/assets/tail-frames/ear-right-blink-3--idle-2.png
 Sources/Kwon/assets/tail-frames/ear-right-blink-3--idle-3.png
 Sources/Kwon/assets/tail-frames/ear-right-blink-3--idle-4.png
 Sources/Kwon/assets/tail-frames/idle--drop-1.png
-Sources/Kwon/assets/tail-frames/idle--drop-3.png
 Sources/Kwon/assets/tail-frames/idle--idle-2.png
 Sources/Kwon/assets/tail-frames/idle--idle-3.png
 Sources/Kwon/assets/tail-frames/idle--idle-4.png

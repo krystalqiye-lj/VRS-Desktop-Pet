@@ -161,7 +161,15 @@ function hmaybeAutoIdleFrameOS(frame,now){
 }
 function hhandleAutoMotionOS(beforeMode,beforeFrame,afterPose,now){
     var afterMode=chi.motion.mode,afterFrame=afterPose.frame;
-    if(beforeMode==='idle'&&afterMode==='idle'&&beforeFrame!==afterFrame&&(afterFrame==='glance'||afterFrame==='ear-flick'))hmaybeAutoIdleFrameOS(afterFrame,now);
+    if(beforeMode==='idle'&&afterMode==='idle'&&beforeFrame!==afterFrame){
+        // A single ear flick now spans several drawings. Roll for its caption
+        // once, on entry, and never for the tail or the return stroke.
+        if(chi.motion.cue && chi.motion.cueStart===now && (afterFrame==='vrs-1'||afterFrame==='vrs-4')){
+            hmaybeAutoIdleFrameOS('ear-flick',now);
+        }else if(afterFrame==='glance'||afterFrame==='ear-flick'){
+            hmaybeAutoIdleFrameOS(afterFrame,now);
+        }
+    }
     if(beforeMode!==afterMode&&afterMode==='nap')hrequestOS('auto-nap',{ttl:6500,priority:1,duration:4400});
     if(beforeMode!==afterMode&&afterMode==='drowsy')hrequestOS('auto-drowsy',{ttl:12000,priority:1,duration:4700});
     if(beforeMode!==afterMode&&afterMode==='sleep'){
@@ -490,7 +498,7 @@ function hitem(title, action, key) {
 function hmakeMenu() {
     var menu = $.NSMenu.alloc.initWithTitle('池允昌');
     menu.autoenablesItems = false;
-    var heading = hitem('池允昌 · VRS 3.2.2', '', '');
+    var heading = hitem('池允昌 · VRS 3.2.14', '', '');
     heading.enabled = false;
     menu.addItem(heading);
     menu.addItem($.NSMenuItem.separatorItem);
@@ -546,7 +554,7 @@ function run() {
         chi.panel = $.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer(
             $.NSMakeRect(0,0,hextent(),hextent()), 128, 2, false
         );
-        chi.panel.title = '池允昌桌宠 1.2.0';
+        chi.panel.title = '池允昌桌宠 1.2.1';
         chi.panel.opaque = false;
         chi.panel.backgroundColor = $.NSColor.clearColor;
         chi.panel.hasShadow = false;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# VRS Desktop Pet macOS Apple Silicon v3.2.13 single-package release installer
+# VRS Desktop Pet macOS Apple Silicon v3.2.14 single-package release installer
 set -euo pipefail
 
 tmp='' token='' pid_file=''
@@ -95,13 +95,18 @@ done
 
 for d in HeYe/base-frames Kwon/assets AsaiShun/assets ChiYunChang/assets CuiJaehee/assets; do
   frame_count=11
-  if [[ "$d" == AsaiShun/* ]]; then frame_count=60; fi
+  if [[ "$d" == AsaiShun/* ]]; then frame_count=82; fi
+  if [[ "$d" == CuiJaehee/* ]]; then frame_count=20; fi
   for (( n=0; n<frame_count; n++ )); do
     [[ -s "$sources/$d/vrs-$n.png" ]] || fail "缺少待机画帧 $d/$n，请重新解压。"
     if [[ "$d" == HeYe/* || "$d" == AsaiShun/* ]]; then
       [[ -s "$sources/$d/vrs-u-$n.png" ]] || fail "缺少抱 U 画帧 $d/$n，请重新解压。"
     fi
   done
+done
+
+for frame in HeYe/base-frames/hug-sleep-lift0 Kwon/assets/tail-frames/blink--drop-1 Kwon/assets/tail-frames/idle--drop-3 Kwon/assets/birthday/smug--middle; do
+  [[ -s "$sources/$frame.png" ]] || fail "缺少互动原画 $frame，请重新解压。"
 done
 
 for frame in blink doze drowsy ear-flick ear-touch gift1 gift2 gift3 gift4 gift5 giftGiggle giftHover giftPeek giftPress glance idle joke1 joke2 joke3 joke4 joke5 lift lift-grumpy mac1 mac2 mac3 mac4 mac5 praise shy sleep tail-shy tail-startle tsundere; do
@@ -112,7 +117,7 @@ for frame in family1 family2 family3 family4 family5 family6 family7; do
   [[ -s "$sources/AsaiShun/assets/$frame.png" ]] || fail "浅井骏的全家福画面缺失，请重新完整解压。"
 done
 
-echo "正在构建 VRS Desktop Pet v3.2.13……"
+echo "正在构建 VRS Desktop Pet v3.2.14……"
 built="$tmp/VRS Desktop Pet.app"
 /bin/cat "$src/update-core.js" "$src/manager.js" > "$tmp/manager.js"
 /usr/bin/osacompile -l JavaScript -s -o "$built" "$tmp/manager.js"
@@ -142,7 +147,7 @@ he_app="$built/Contents/Helpers/HeYe.app"
 /usr/bin/ditto "$sources/HeYe/wolf-parts" "$he_app/Contents/Resources/wolf-parts"
 [[ -d "$sources/HeYe/foreground" ]] && /usr/bin/ditto "$sources/HeYe/foreground" "$he_app/Contents/Resources/foreground"
 [[ -d "$sources/HeYe/assets" ]] && /usr/bin/ditto "$sources/HeYe/assets" "$he_app/Contents/Resources/assets"
-configure_helper "$he_app" "com.vrs.desktop.merged.heye" "VRS · 何晔" "3.13.0" "31300"
+configure_helper "$he_app" "com.vrs.desktop.merged.heye" "VRS · 何晔" "3.13.1" "31301"
 /usr/bin/codesign --force --sign - "$he_app"
 
 # 浅井骏
@@ -150,7 +155,7 @@ asai_app="$built/Contents/Helpers/AsaiShun.app"
 /usr/bin/osacompile -l JavaScript -s -o "$asai_app" "$sources/AsaiShun/pet.js"
 /usr/bin/ditto "$sources/AsaiShun/assets" "$asai_app/Contents/Resources/assets"
 for f in engine.js os-core.js os-ui.js frames.json artwork-sha256.json; do [[ -f "$sources/AsaiShun/$f" ]] && /bin/cp "$sources/AsaiShun/$f" "$asai_app/Contents/Resources/$f"; done
-configure_helper "$asai_app" "com.vrs.desktop.merged.asai" "VRS · 浅井骏" "0.4.6" "4601"
+configure_helper "$asai_app" "com.vrs.desktop.merged.asai" "VRS · 浅井骏" "0.4.7" "4701"
 /usr/bin/codesign --force --sign - "$asai_app"
 
 # 权时焕
@@ -158,7 +163,7 @@ kwon_app="$built/Contents/Helpers/Kwon.app"
 /bin/cat "$sources/Kwon/sprite-data.js" "$sources/Kwon/interaction-core.js" "$sources/Kwon/frame-player.js" "$sources/Kwon/os-core.js" "$sources/Kwon/native-runtime.js" "$sources/Kwon/desktop.js" > "$tmp/kwon.js"
 /usr/bin/osacompile -l JavaScript -s -o "$kwon_app" "$tmp/kwon.js"
 /usr/bin/ditto "$sources/Kwon/assets" "$kwon_app/Contents/Resources/assets"
-configure_helper "$kwon_app" "com.vrs.desktop.merged.kwon" "VRS · 权时焕" "2.4.1" "2401"
+configure_helper "$kwon_app" "com.vrs.desktop.merged.kwon" "VRS · 权时焕" "2.4.2" "2402"
 /usr/bin/codesign --force --sign - "$kwon_app"
 
 # 崔在熙
@@ -167,7 +172,7 @@ cui_app="$built/Contents/Helpers/CuiJaehee.app"
 /usr/bin/ditto "$sources/CuiJaehee/assets" "$cui_app/Contents/Resources/assets"
 [[ -d "$sources/CuiJaehee/source" ]] && /usr/bin/ditto "$sources/CuiJaehee/source" "$cui_app/Contents/Resources/source"
 [[ -f "$sources/CuiJaehee/manifest.json" ]] && /bin/cp "$sources/CuiJaehee/manifest.json" "$cui_app/Contents/Resources/manifest.json"
-configure_helper "$cui_app" "com.vrs.desktop.merged.cui" "VRS · 崔在熙" "1.2.8" "12801"
+configure_helper "$cui_app" "com.vrs.desktop.merged.cui" "VRS · 崔在熙" "1.2.9" "12901"
 /usr/bin/codesign --force --sign - "$cui_app"
 
 # 池允昌
@@ -175,7 +180,7 @@ chi_app="$built/Contents/Helpers/ChiYunChang.app"
 /bin/cat "$sources/ChiYunChang/hit-masks.js" "$sources/ChiYunChang/animation-core.js" "$sources/ChiYunChang/os-core.js" "$sources/ChiYunChang/desktop.js" > "$tmp/chi.js"
 /usr/bin/osacompile -l JavaScript -s -o "$chi_app" "$tmp/chi.js"
 /usr/bin/ditto "$sources/ChiYunChang/assets" "$chi_app/Contents/Resources/assets"
-configure_helper "$chi_app" "com.vrs.desktop.merged.chi" "VRS · 池允昌" "1.2.0" "1200"
+configure_helper "$chi_app" "com.vrs.desktop.merged.chi" "VRS · 池允昌" "1.2.1" "1201"
 /usr/bin/codesign --force --sign - "$chi_app"
 
 # App icon
@@ -195,8 +200,8 @@ set_plist_string "$plist" CFBundleIdentifier "com.vrs.desktop.merged"
 set_plist_string "$plist" CFBundleName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleDisplayName "VRS Desktop Pet"
 set_plist_string "$plist" CFBundleIconFile "VRS.icns"
-set_plist_string "$plist" CFBundleShortVersionString "3.2.13"
-set_plist_string "$plist" CFBundleVersion "3213"
+set_plist_string "$plist" CFBundleShortVersionString "3.2.14"
+set_plist_string "$plist" CFBundleVersion "3214"
 set_plist_bool "$plist" LSUIElement true
 set_plist_bool "$plist" NSHighResolutionCapable true
 set_plist_bool "$plist" LSMultipleInstancesProhibited true
@@ -250,7 +255,7 @@ lsreg='/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServic
 /usr/bin/touch "$target"
 
 echo ""
-echo "VRS Desktop Pet v3.2.13 安装完成。"
+echo "VRS Desktop Pet v3.2.14 安装完成。"
 echo "应用位置：$target"
 
 # LaunchServices can accept a request while macOS is waiting for approval.

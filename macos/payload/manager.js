@@ -1,4 +1,4 @@
-/* VRS Desktop Pet merged manager v3.2.13. macOS JXA / AppKit.
+/* VRS Desktop Pet merged manager v3.2.14. macOS JXA / AppKit.
    Startup behavior: show a character selector first; do not auto-launch all five.
    State is stored in a tiny text file, not NSUserDefaults. */
 ObjC.import('Cocoa');
@@ -266,7 +266,7 @@ ObjC.registerSubclass({name:'VRSDesktopManagerControllerV110',superclass:'NSObje
 
 function run(){
   if(vrsStarted)return; vrsStarted=true;
-  vrsInitFiles(); vrsLog('manager v3.2.13 run'); vrsLoadState(); vrsInitUpdates();
+  vrsInitFiles(); vrsLog('manager v3.2.14 run'); vrsLoadState(); vrsInitUpdates();
   vrsApp=$.NSApplication.sharedApplication;
   vrsApp.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
   vrsController=$.VRSDesktopManagerControllerV110.alloc.init;

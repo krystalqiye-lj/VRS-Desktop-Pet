@@ -86,6 +86,10 @@ var HeYeWolf=(function(){
    return key;
  }
  function drawCanvas(ctx,bodyImages,partImages,pose){
+   if(pose.tap){
+     pose.tap.forEach(function(key){ctx.drawImage(bodyImages[key],0,0);});
+     return;
+   }
    if(!isHug(pose.frame)||pose.source){
      var p=layout(pose.source||pose.frame,pose.wolf),atlas=partImages.atlas;
      drawPart(ctx,atlas,p.tail);drawPart(ctx,atlas,p.left);drawPart(ctx,atlas,p.right);

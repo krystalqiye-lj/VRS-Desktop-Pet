@@ -1,7 +1,7 @@
 /* Approved complete 640 x 640 cat artwork. */
 var VRSKwonCore = {};
 var KwonSprites = {
-  "version": "2.4.1",
+  "version": "2.4.2",
   "width": 640,
   "height": 640,
   "defaultSize": 256,
@@ -192,4 +192,10 @@ var KwonSprites = {
       }
     ]
   }
+};
+
+KwonSprites.transitions = {
+  "tail/idle--drop-3": "assets/tail-frames/idle--drop-3.png",
+  "tail/blink--drop-1": "assets/tail-frames/blink--drop-1.png",
+  "birthday/smug--middle": "assets/birthday/smug--middle.png"
 };

@@ -1,15 +1,19 @@
-
-/* VRS 3.2.11. Use the same exposure sheet as the offline frame viewer.
-   The clock is the host's pause-aware elapsed time, in milliseconds. */
-var vrsExposure=[[420,0],[515,1],[599,2],[779,3],[879,2],[999,1],[1769,0],[1944,8],[2259,7],[2441,8],[2606,0],[2796,9],[3161,10],[3376,9],[4336,0],[4424,4],[4515,5],[4678,6],[4774,5],[4885,4],[5445,0],[5549,4],[5639,5],[5755,4],[6595,0],[6785,9],[7150,10],[7365,9],[7610,0],[7785,8],[8100,7],[8282,8],[9072,0],[9197,1],[9417,0],[9532,1],[9644,2],[9789,1],[10729,0]];
-function vrsCel(nowMs, hugging) {
-    var t=Math.max(0,Number(nowMs)||0)%10729, i=0;
-    while (i<vrsExposure.length-1 && t>=vrsExposure[i][0]) ++i;
-    return (hugging?'vrs-u-':'vrs-')+vrsExposure[i][1];
-}
 /* Shared, dependency-free controller for the native Mac app and offline preview. */
 var ChiMotion = (function () {
     'use strict';
+    // Each row is a single cue. Durations are per drawing (milliseconds).
+    var quietCues=[
+        [[95,1],[84,2],[180,3],[100,2],[120,1]],
+        [[88,4],[91,5],[163,6],[96,5],[111,4]],
+        [[175,8],[315,7],[182,8],[165,0],[190,9],[365,10],[215,9]]
+    ];
+    function cueFrame(clip, elapsed) {
+        for(var i=0;i<clip.length;i++){
+            if(elapsed<clip[i][0])return 'vrs-'+clip[i][1];
+            elapsed-=clip[i][0];
+        }
+        return 'vrs-0';
+    }
     var frames=['idle','blink','glance','ear-flick','shy','tsundere','ear-touch','tail-startle','tail-shy','lift','lift-grumpy','drowsy','doze','sleep','praise'];
     var layout={scale:0.8377781413612565,x:0.09714496073298429,y:0.058341513961605695};
     function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -26,12 +30,15 @@ var ChiMotion = (function () {
         this.lastInteraction=null; this.paused=false; this.pauseAt=null; this.sleeping=false;
         this.mode='idle'; this.since=0; this.reaction='glance'; this.clickCount=0; this.lastClick=-Infinity;
         this.blinkAt=0; this.blinkUntil=0; this.idleAt=0; this.idleUntil=0; this.idleFrame='idle'; this.napAt=0;
+        this.cueAt=Infinity;this.cue=null;this.cueEnd=0;
         this.dragGrumpy=false; this.sleepAfter=600000; this.drowsyAfter=540000;
         this.scene=null; this.tap=null; this.chance=0.30;
         this.readyAt={mac:0,joke:0}; this.idleRollAt=Infinity; this.pendingIdle='';
     }
     Motion.prototype._mode=function(mode){this.mode=mode;this.since=this.now;};
     Motion.prototype._schedule=function(){
+        this.cue=null;this.cueEnd=0;
+        this.cueAt=this.now+20000+Math.floor(this.random()*20000);
         this.blinkAt=this.now+2500+this.random()*3500;
         this.idleAt=this.now+6000+this.random()*8000;
         this.napAt=this.now+60000+this.random()*60000;
@@ -119,11 +126,24 @@ var ChiMotion = (function () {
                 if(this.mode==='nap'&&age>=6500)this._awake();
                 if(this.mode==='idle'){
                     if(this.pendingIdle){
-                        if(!blockIdle&&!holdInput&&now>=this.idleUntil&&now>=this.blinkUntil)this._start(this.pendingIdle,true);
-                    }else if(now>=this.napAt&&!holdInput)this._mode('nap');
+                        if(!blockIdle&&!holdInput&&now>=this.idleUntil&&now>=this.blinkUntil&&now>=this.cueEnd)this._start(this.pendingIdle,true);
+                    }else if(now>=this.napAt&&!holdInput&&now>=this.cueEnd)this._mode('nap');
                     else{
-                        if(now>=this.blinkAt){this.blinkUntil=now+160;this.blinkAt=now+3500+this.random()*3500;}
-                        if(now>=this.idleAt){this.idleFrame=this.random()<.65?'ear-flick':'glance';this.idleUntil=now+1100;this.idleAt=now+7000+this.random()*9000;}
+                        if(now>=this.cueEnd){
+                            this.cue=null;
+                            if(!holdInput&&!blockIdle&&now>=this.cueAt&&now>=this.blinkUntil&&now>=this.idleUntil){
+                                var choice=this.random();
+                                this.cue=quietCues[choice<.25?0:choice<.5?1:2];
+                                this.cueStart=now;
+                                this.cueEnd=now+this.cue.reduce(function(sum,item){return sum+item[0];},0);
+                                this.cueAt=this.cueEnd+20000+Math.floor(this.random()*20000);
+                            }else if(now>=this.blinkAt){
+                                this.blinkUntil=now+160;this.blinkAt=now+3500+this.random()*3500;
+                            }else if(now>=this.idleAt&&now>=this.blinkUntil){
+                                if(this.random()>=.65){this.idleFrame='glance';this.idleUntil=now+1100;}
+                                this.idleAt=now+7000+this.random()*9000;
+                            }
+                        }
                     }
                 }
             }
@@ -149,7 +169,7 @@ var ChiMotion = (function () {
         else if(this.mode==='drowsy'){p.frame=(Math.floor(age/2500)%3===0)?'drowsy':'doze';}
         else if(t<this.blinkUntil)p.frame='blink';
         else if(t<this.idleUntil)p.frame=this.idleFrame;
-        else if(this.mode==='idle'&&typeof vrsCel==='function')p.frame=vrsCel(age,false);
+        else if(this.mode==='idle')p.frame=this.cue&&t<this.cueEnd?cueFrame(this.cue,t-this.cueStart):'vrs-0';
         return p;
     };
     Motion.prototype._commitTap=function(){
@@ -193,6 +213,7 @@ var ChiMotion = (function () {
         else{
             var d=now-this.pauseAt;
             this.since+=d;this.lastInteraction+=d;this.blinkAt+=d;this.blinkUntil+=d;
+            this.cueAt+=d;if(this.cue){this.cueStart+=d;this.cueEnd+=d;}
             this.idleAt+=d;this.idleUntil+=d;this.napAt+=d;this.idleRollAt+=d;
             if(this.tap)this.tap.due+=d;
             if(this.scene)this.scene.until+=d;

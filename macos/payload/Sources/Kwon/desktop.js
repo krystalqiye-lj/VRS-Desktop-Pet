@@ -1,11 +1,14 @@
-
-/* VRS 3.2.11. Use the same exposure sheet as the offline frame viewer.
-   The clock is the host's pause-aware elapsed time, in milliseconds. */
-var vrsExposure=[[420,0],[515,1],[599,2],[779,3],[879,2],[999,1],[1769,0],[1944,8],[2259,7],[2441,8],[2606,0],[2796,9],[3161,10],[3376,9],[4336,0],[4424,4],[4515,5],[4678,6],[4774,5],[4885,4],[5445,0],[5549,4],[5639,5],[5755,4],[6595,0],[6785,9],[7150,10],[7365,9],[7610,0],[7785,8],[8100,7],[8282,8],[9072,0],[9197,1],[9417,0],[9532,1],[9644,2],[9789,1],[10729,0]];
-function vrsCel(nowMs, hugging) {
-    var t=Math.max(0,Number(nowMs)||0)%10729, i=0;
-    while (i<vrsExposure.length-1 && t>=vrsExposure[i][0]) ++i;
-    return (hugging?'vrs-u-':'vrs-')+vrsExposure[i][1];
+/* The movement timer belongs to the host's pause-aware idle player.
+   Full-size painted cels only. A cue plays once and returns to rest. */
+function vrsCel(idle, now) {
+    var t = now - idle.earStart;
+    if (t < 0 || t >= 800) return 'vrs-0';
+    if (idle.cueType === 'tail') {
+        if (idle.earSide === 'left') return t < 175 ? 'vrs-8' : t < 490 ? 'vrs-7' : t < 672 ? 'vrs-8' : 'vrs-0';
+        return t < 185 ? 'vrs-9' : t < 555 ? 'vrs-10' : t < 770 ? 'vrs-9' : 'vrs-0';
+    }
+    var cell = t < 95 ? 1 : t < 179 ? 2 : t < 359 ? 3 : t < 459 ? 2 : t < 579 ? 1 : 0;
+    return 'vrs-' + (cell && idle.earSide === 'right' ? cell + 3 : cell);
 }
 /* macOS JavaScript for Automation. Concatenated after native-runtime.js.
  * Native AppKit, local PNG assets, no network or third-party runtime.
@@ -26,16 +29,25 @@ var kwon = {
 
 
 function kvPictureKey(r) {
-    // Leave all reactions, eye closures and sleep-return frames untouched.
-    if (/^tail\/(idle|ear-(left|right)-1)--idle-[12]$/.test(r.key))
-        return vrsCel(r.clock,false);
-    return r.key;
+    var k = r.key, n = r.engine.normal, elapsed = n ? r.clock - n.started : 0;
+    if (k === 'tail/idle--idle-1') return 'vrs-0';
+    if (k === 'tail/ear-left-1--idle-2' || k === 'tail/ear-right-1--idle-2') return vrsCel(r.idle, r.clock);
+    if (n && n.name === 'drop') {
+        // The hanging tail passes through a diagonal and a low curl before settling.
+        if (r.tail.liftCell === 3 && elapsed >= 100 && elapsed < 165) return 'tail/blink--drop-1';
+        if (elapsed >= 262 && elapsed < 405) return 'tail/idle--drop-3';
+    }
+    if (k === 'birthday/smug--tail-4') {
+        var giftAge = r.clock - r.engine.giftStart;
+        if (giftAge < 3560 || giftAge >= 4040) return 'birthday/smug--middle';
+    }
+    return k;
 }
 function hgetImage(name) {
     var index=kwon.imageOrder.indexOf(name);
     if(index>=0)kwon.imageOrder.splice(index,1);
     if(!kwon.images[name]) {
-        var file=/^vrs-([0-9]|10)$/.test(name)?'assets/'+name+'.png':KwonSprites.frames[name];
+        var file=/^vrs-([0-9]|10)$/.test(name)?'assets/'+name+'.png':KwonSprites.frames[name]||KwonSprites.transitions[name];
         if(!file)throw new Error('找不到画帧 '+name);
         var picture=$.NSImage.alloc.initWithContentsOfFile(kwon.assetRoot+'/'+file);
         if(!picture||picture.isNil())throw new Error('无法读取图片 '+file);
@@ -387,7 +399,7 @@ function hitem(title, action, key) {
 function hmakeMenu() {
     var menu = $.NSMenu.alloc.initWithTitle('权时焕');
     menu.autoenablesItems = false;kwon.actionItems=[];
-    var heading = hitem('权时焕 · 猫耳版 2.4', '', '');
+    var heading = hitem('权时焕 · 猫耳版 2.4.2', '', '');
     heading.enabled = false;
     menu.addItem(heading);
     menu.addItem($.NSMenuItem.separatorItem);
@@ -439,7 +451,7 @@ function run() {
         kwon.panel = $.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer(
             $.NSMakeRect(0,0,hextent(),hextent()), 128, 2, false
         );
-        kwon.panel.title = '权时焕桌宠 2.4';
+        kwon.panel.title = '权时焕桌宠 2.4.2';
         kwon.panel.opaque = false;
         kwon.panel.backgroundColor = $.NSColor.clearColor;
         kwon.panel.hasShadow = false;

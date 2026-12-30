@@ -44,7 +44,7 @@ var KwonNative = (function () {
         }
         var base=this.idle.select(now,e.normal,false,this.tail.returnEnd(now)),name;
         if(base===null)base=e.normalFrame(now);
-        name=this.tail.select(base,now,e.normal);
+        name=this.tail.select(base,now,e.normal,this.idle);
         if(!KwonSprites.frames['tail/'+name])throw new Error('缺少完整画帧 '+name);
         return this.key='tail/'+name;
     };

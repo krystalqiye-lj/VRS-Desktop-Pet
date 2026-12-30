@@ -19,9 +19,34 @@ var HeYeMotion = (function () {
         ['hug-curl1',0.10],['hug-curl2',0.13],['hug-curl3',2.00],
         ['hug-curl2',0.13],['hug-curl1',0.10]
     ];
-    frames = frames.concat(hugFrames,["hug-lift0","hug-sleep-land0","hug-sleep0","hug-sleep-wake0","hug-narrow0"]);
+    frames = frames.concat(hugFrames,["hug-lift0","hug-sleep-lift0","hug-sleep-land0","hug-sleep0","hug-sleep-wake0","hug-narrow0"]);
+    // The same phone art sits over two small, already registered drawings.
+    // A touch uses the corresponding ear, then a shorter second flick;
+    // the tail settles independently after the original expression ends.
+    var tapFaces=['smile','annoyed','impatient','work'];
+    tapFaces.forEach(function(face){
+        for(var i=0;i<5;i++)frames.push('tap-'+face+'-'+i);
+    });
+    for(var ti=0;ti<=5;ti++)frames.push('tap-tail-'+ti);
+    var tapEars=[[0,.10],[1,.18],[2,.48],[1,.23],[2,.13],[1,.27],
+        [0,.17],[1,.25],[0,.18],[1,.12],[0,.49]];
+    var tapTail=[[0,.17],[1,.09],[2,.10],[3,.11],[4,.11],[5,.17],[4,.11],
+        [3,.10],[2,.09],[1,.10],[0,.17],[1,.12],[2,.12],[3,.14],[4,.13],
+        [3,.11],[2,.10],[1,.11],[0,.14],[1,.17],[0,.14]];
+    function phoneTap(face,side,age) {
+        var ear=sequenceFrame(tapEars,age+1e-9)||0;
+        var tail=sequenceFrame(tapTail,age+1e-9)||0;
+        if(ear&&side==='right')ear+=2;
+        return ['tap-tail-'+tail,'tap-'+face+'-'+ear,face];
+    }
     var hugLength = hugAction.reduce(function(t,cel) { return t+cel[1]; },0);
     var IDLE_SLEEP_MS = 30 * 60 * 1000;
+    // One quiet gesture at a time. Values are the original drawing exposures in seconds.
+    var quietCues=[
+        [[1,.095],[2,.084],[3,.180],[2,.100],[1,.120]],
+        [[4,.088],[5,.091],[6,.163],[5,.096],[4,.111]],
+        [[8,.175],[7,.315],[8,.182],[0,.165],[9,.190],[10,.365],[9,.215]]
+    ];
     var birdSequences = {
         perch: [['bird-arrive',0.9],['bird-perch',5.8],['bird-leave',1.1]],
         pet: [['bird-arrive',0.9],['bird-perch',1.4],['bird-pet',2.0],
@@ -48,20 +73,44 @@ var HeYeMotion = (function () {
         this.nextWorkAt=4+this.random()*3;this.workUntil=-1;
         this.lastClick=-Infinity;this.clickCount=0;
         this.swing=0;this.swingSpeed=0;this.swingTarget=0;this.dragStamp=0;
-        this.earSince=-100;this.earSide='left';this.nextEarAt=18+this.random()*15;
+        this.earSince=-100;this.earSide='left';this.nextEarAt=20+this.random()*20;this.quietDeadline=40;
+        this.cue=null;this.cueStart=-1;this.cueEnd=-1;
         this.tailSince=-100;
         this.hug=false;this.mix=false;this.hugSince=-1;this.firstCurl=true;
-        this.nextHugAt=Infinity;this.nextMixAt=Infinity;this.wagAt=Infinity;
+        this.nextHugAt=Infinity;this.nextMixAt=Infinity;
         this.lastPose=null;this.touchKind='body';this.resumeNap=false;
     }
+    Motion.prototype._queueQuiet=function(from) {
+        this.nextEarAt=from+20+this.random()*20;
+        this.quietDeadline=from+40;
+    };
+    Motion.prototype._quietDue=function() {
+        var t=this.time;
+        if(t+1e-9>=this.nextEarAt || t+.10>=this.quietDeadline)return true;
+        // Near the deadline, use the available slot before a blink, head
+        // tilt or cuddle instead of interrupting it halfway through.
+        if(t<this.quietDeadline-5.3)return false;
+        return t+.10>=this.blinkAt || (!this.hug&&t+.10>=this.nextWorkAt) ||
+            (this.hug&&t+1.90>=this.nextHugAt) || (this.mix&&t+1.90>=this.nextMixAt);
+    };
+    Motion.prototype._stopQuiet=function() {
+        this.cue=null;this.cueEnd=-1;
+    };
+    Motion.prototype._startQuiet=function() {
+        var roll=this.random();
+        this.cue=quietCues[roll<.25?0:roll<.5?1:2];
+        this.cueStart=this.time;
+        this.cueEnd=this.time+this.cue.reduce(function(total,cel){return total+cel[1];},0);
+        this._queueQuiet(this.cueEnd);
+    };
     Motion.prototype._mode=function(mode) {
+        this._stopQuiet();
         // A touch or an authored event owns the doll until its last frame.
         if(this.hugSince>=0) this._finishHug();
         this.mode=mode;this.since=this.time;
     };
     Motion.prototype._settleHug=function() {
         this.blinkEnd=-1;this.blinkAt=this.time+2.3+this.random()*2.1;
-        this.wagAt=this.time+2+this.random()*3;
     };
     Motion.prototype._finishHug=function() {
         this.hugSince=-1;
@@ -71,10 +120,11 @@ var HeYeMotion = (function () {
     Motion.prototype.setIdleStyle=function(style) {
         if(style!==0&&style!==1&&style!==2) return;
         if(style===(this.mix?2:this.hug?1:0)) return;
+        this._stopQuiet();
         this.mix=style===2;
         this.nextMixAt=this.mix?this.time+18+this.random()*18:Infinity;
         if(style===0) {
-            this.hug=false;this.hugSince=-1;this.nextHugAt=this.wagAt=Infinity;
+            this.hug=false;this.hugSince=-1;this.nextHugAt=Infinity;
         } else if(style===1&&!this.hug) {
             this.hug=true;this._finishHug();
         } else if(this.mix&&!this.hug) {
@@ -85,7 +135,7 @@ var HeYeMotion = (function () {
     Motion.prototype.setHug=function(enabled) { this.setIdleStyle(enabled?1:0); };
     Motion.prototype.cuddle=function() {
         if(this.hug&&this.mode==='working'&&!this.paused&&this.hugSince<0) {
-            this.firstCurl=false;this.hugSince=this.time;
+            this._stopQuiet();this.firstCurl=false;this.hugSince=this.time;
             this.lastPose=this.pose();
         }
         return this.lastPose;
@@ -121,10 +171,7 @@ var HeYeMotion = (function () {
     };
     Motion.prototype._hugFrame=function() {
         if(this.hugSince>=0) return sequenceFrame(hugAction,this.time-this.hugSince+1e-9)||'hug-idle0';
-        var phase=(this.time-this.wagAt)/1.4;
-        // A full wag settles before the curl begins.
-        var tail=phase<=0||phase>=1||this.wagAt+1.4>this.nextHugAt?
-            0:Math.round(2.5*(1-Math.cos(2*Math.PI*phase)));
+        var tail=0;
         var age=this.time-this.since, shut=this.blinkEnd-this.time, face='idle';
         if(this.mode==='ear-play') {
             if(age>=0.55&&age<2.15) face=age<0.61||age>=2.08?'half':age<0.80||age>=2.00?'blink':'smile';
@@ -152,7 +199,7 @@ var HeYeMotion = (function () {
         this.nextDozeAt=fromEar?this.nextDozeAt:fromBird?Math.max(this.nextDozeAt,this.time+25):this.time+180+this.random()*240;
         this.blinkAt=this.time+2+this.random()*3;
         this.nextWorkAt=this.time+4+this.random()*4;this.workUntil=-1;
-        if(this.nextEarAt<this.time+5) this.nextEarAt=this.time+18+this.random()*22;
+        if(this.nextEarAt<this.time+5) this._queueQuiet(this.time);
         if(!fromEar&&this.nextBirdAt<this.time+25) this._scheduleBird();
         // No _touch here: automatic returns never postpone deep sleep.
     };
@@ -187,8 +234,6 @@ var HeYeMotion = (function () {
             var idle=this.mode==='working'||this.mode==='ear-play';
             if(!idle||!this.hug) this.nextHugAt+=dt;
             if(!idle&&this.mix) this.nextMixAt+=dt;
-            if(this.hug&&idle&&this.hugSince<0&&this.time>=this.wagAt+1.4)
-                this.wagAt=this.time+2+this.random()*3;
         }
         if(!this.sleeping&&this.mode!=='drag'&&this.mode!=='drop'&&
            this.idleMilliseconds(now)>=IDLE_SLEEP_MS) {
@@ -215,14 +260,20 @@ var HeYeMotion = (function () {
             else this._work();
         } else if(this.mode==='bird'&&!sequenceFrame(birdSequences[this.birdKind],age)) this._work();
         else if(this.mode==='working') {
+            if(this.cue && this.time+1e-9<this.cueEnd) {
+                this.lastPose=this.pose();return this.lastPose;
+            }
+            if(this.cue)this._stopQuiet();
             if((this.hug||this.mix)&&this._hugIdle()) {
                 this.lastPose=this.pose();return this.lastPose;
             }
             if(this.time>=this.nextBirdAt) this._bird();
             else if(this.time>=this.nextDozeAt) this._mode('dozing');
-            else if(this.time>=this.nextEarAt&&(!this.hug||this.nextHugAt-this.time>2.9)) {
-                this.earSide=this.random()<0.5?'left':'right';this.earSince=this.time;
-                this.nextEarAt=this.time+22+this.random()*24;this._mode('ear-play');
+            else if(this._quietDue()&&this.time>=this.blinkEnd&&
+                    (this.hug||this.time>=this.workUntil)&&
+                    (!this.hug||this.nextHugAt-this.time>1.7)&&
+                    (!this.mix||this.nextMixAt-this.time>1.7)) {
+                this._startQuiet();
             }
             else {
                 if(this.time>=this.blinkAt&&(!this.hug||this.nextHugAt-this.time>0.3)) {
@@ -256,13 +307,22 @@ var HeYeMotion = (function () {
         }
         var mode=this.mode, t=age,nap=mode==='dozing',awake=mode==='waking';
         if(p.frame.indexOf('bird-')===0||mode==='working')return;
-        // Keep both hands empty until the seated landing frame.
-        if(p.frame==='sleep-lift')return;
+        // The closed-eye pickup has its own two-handed grip, including during
+        // the release delay. Keep the existing pickup height and leg pivot.
+        if(p.frame==='sleep-lift'){
+            original('sleep-lift');
+            p.angle=0;p.scaleX=p.scaleY=1;
+            return;
+        }
         if(p.frame==='lift'){
             original(p.frame);return;
         }
         if(mode==='drop'){
-            if(this.sleeping)original('sleep-land');
+            if(this.sleeping) {
+                original('sleep-land');
+                p.angle=0;p.scaleX=p.scaleY=1;
+                p.dy=3*Math.sin(Math.PI*clamp((t-.12)/.23,0,1));
+            }
             else face(t<.32?'blink':t<.39?'half':'idle',0);
             return;
         }
@@ -362,11 +422,25 @@ var HeYeMotion = (function () {
             pose.angle+=Math.sin(t*3.3)*0.22*Math.max(0,Math.sin(t*0.71));
         }
         if(this.hug)this._withCushion(pose,age);
-        pose.wolf=this.wolfPose();
+        if(this.mode==='working'&&this.cue&&this.time<this.cueEnd){
+            pose.quietCel=sequenceFrame(this.cue,t-this.cueStart+1e-9)||0;
+        }
+        var earAge=t-this.earSince;
+        if(!this.hug&&this.touchKind==='ear'&&earAge>=0&&earAge<2.6-1e-9&&
+           (this.mode==='reaction'||this.mode==='working')&&tapFaces.indexOf(pose.frame)>=0) {
+            pose.tap=phoneTap(pose.frame,this.earSide,earAge);
+            pose.angle=pose.dx=pose.dy=0;pose.scaleX=pose.scaleY=1;
+            pose.wolf={left:0,right:0,tail:0,tailScale:1};
+        } else pose.wolf=this.wolfPose();
         return pose;
     };
     Motion.prototype.wolfPose=function() {
         var t=this.time,quiet=this.sleeping?0.2:this.mode==='dozing'?0.5:1;
+        // Changing from seated to carried must not restart the ear droop.
+        if(this.hug&&this.sleeping&&this.mode!=='sleep-enter')
+            return {left:-8,right:8,tail:5,tailScale:1};
+        if(this.mode==='working'&&t-this.earSince>=2.6&&t-this.tailSince>=2)
+            return {left:0,right:0,tail:0,tailScale:1};
         var r={left:Math.sin(t*1.18)*1.8*quiet,right:Math.sin(t*1.03+0.7)*1.6*quiet,
             tail:Math.sin(t*1.25+0.3)*2.6*quiet,tailScale:1+Math.sin(t*1.55)*0.010*quiet};
         var rest=this.sleeping?smooth((t-this.since)/2.2):0;
@@ -390,11 +464,11 @@ var HeYeMotion = (function () {
     };
     Motion.prototype.touchEar=function(now,side) {
         this.click(now);this.touchKind='ear';if(this.hug)this.clickCount=0;this.earSide=side==='right'?'right':'left';this.earSince=this.time;
-        this.nextEarAt=this.time+25+this.random()*20;
+        this._queueQuiet(this.time+2.6);
         this.lastPose=this.pose();return this.lastPose;
     };
     Motion.prototype.touchTail=function(now) {
-        this.click(now);this.touchKind='tail';if(this.hug)this.clickCount=0;this.tailSince=this.time;this.lastPose=this.pose();return this.lastPose;
+        this.click(now);this.touchKind='tail';if(this.hug)this.clickCount=0;this.tailSince=this.time;this._queueQuiet(this.time+2);this.lastPose=this.pose();return this.lastPose;
     };
     Motion.prototype.click=function(now) {
         this.advance(now);if(this.mode==='drag') return this.pose();this._touch(now);

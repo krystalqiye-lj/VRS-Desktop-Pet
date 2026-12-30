@@ -37,6 +37,7 @@ node "$src/holiday.test.cjs" "$tmp/payload/Sources"
 node "$src/shun.test.cjs" "$tmp/payload/Sources/AsaiShun"
 node "$src/heye.test.cjs" "$tmp/payload/Sources/HeYe"
 node "$src/kwon.test.cjs" "$tmp/payload/Sources/Kwon"
+node "$src/idle.test.cjs" "$tmp/payload/Sources"
 find payload -type d -exec chmod 755 {} +
 find payload -type f -exec chmod 644 {} +
 payload_hash() {
@@ -62,7 +63,7 @@ grep -Fxq "expected='$digest'" "$installer"
 install -m 644 "$src/使用说明.txt" 使用说明.txt
 
 # Fixed ZIP timestamps, UTF-8 filenames and Unix permissions for macOS Archive Utility.
-asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.13.zip
+asset=VRS-Desktop-Pet-macOS-AppleSilicon-v3.2.14.zip
 python3 - "$asset" "$installer" VRS-Payload.tar.gz 使用说明.txt <<'PY'
 import os, shutil, sys, zipfile
 dest, *names = sys.argv[1:]

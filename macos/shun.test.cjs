@@ -8,36 +8,22 @@ const dir = path.resolve(process.argv[2]);
 const Engine = require(path.join(dir, 'engine.js'));
 const {states, files} = require(path.join(dir, 'frames.json'));
 const hashes = require(path.join(dir, 'artwork-sha256.json'));
-// The renderer maps the engine's daily states to two frame sequences.
-const renderer = {ObjC: {import() {}}};
-require('node:vm').runInNewContext(fs.readFileSync(path.join(dir, 'pet.js'), 'utf8'), renderer);
-const sheet = renderer.vrsExposure;
-assert.equal(sheet.length, 76);
+// Exercise the same JXA key selection as the Mac host without loading AppKit.
+const vm = require('node:vm');
+const host = fs.readFileSync(path.join(dir, 'pet.js'), 'utf8');
+vm.runInNewContext(host, {ObjC: {import() {}}});
+const selection = host.match(/var key = spec\.asset;[\s\S]*?(?=var image = images\[key\])/);
+assert(selection, 'Missing daily artwork selection');
+const keyFor = vm.runInNewContext('(engine, pose, spec) => { ' + selection[0] + ' return key; }');
+const range = (a,b) => Array.from({length:b-a+1}, (_, i) => a+i);
+const clips = [
+  [[1,2,3,4,5,6,...range(11,21)], [42,38,36,35,36,39,52,114,56,42,40,37,36,43,47,52,56]],
+  [range(22,38), [53,42,38,35,39,41,60,85,50,42,37,35,37,41,46,52,54]],
+  [range(39,49), [56,41,40,44,61,45,39,36,42,46,54]],
+  [range(50,59), [40,36,35,40,67,45,38,46,42,45]],
+  [[7,8,9,10,...range(60,81)], [65,59,56,55,64,75,94,66,56,56,54,50,52,55,69,91,72,58,54,52,56,61,78,75,72,72]]
+];
 const used = new Set();
-const tail = [];
-let start = 0;
-for (const [end, id] of sheet) {
-  assert(Number.isInteger(id) && id >= 0 && id < 60);
-  assert(Number.isInteger(end) && end - start >= 1000 / 30);
-  if (id >= 7 && id <= 10) tail.push([start, end, id]);
-  for (const hug of [false, true]) {
-    const key = (hug ? 'vrs-u-' : 'vrs-') + id;
-    for (const t of [start, end - 1, start + 10729]) assert.equal(renderer.vrsCel(t, hug), key);
-    used.add(key + '.png');
-  }
-  start = end;
-}
-assert.equal(start, 10729);
-assert.equal(used.size, 120);
-assert.deepEqual(tail, [
-  [1769,1944,8], [1944,2259,7], [2259,2441,8], [2606,2796,9], [2796,3161,10], [3161,3376,9],
-  [6595,6785,9], [6785,7150,10], [7150,7365,9], [7610,7785,8], [7785,8100,7], [8100,8282,8]
-]);
-for (const name of used) {
-  const data = fs.readFileSync(path.join(dir, 'assets', name));
-  assert.equal(digest.createHash('sha256').update(data).digest('hex'), hashes[name], name);
-}
-console.log('AsaiShun: 120 idle images, 76 cues per pose and original tail timing passed.');
 const names = Object.keys(states).filter(k => k.startsWith('daily_'));
 assert.equal(names.length, 16);
 const ref = states.daily_plain_rest;
@@ -73,6 +59,64 @@ function quiet(style) {
   e.daily.choose(style);
   return e;
 }
+// Drive each quiet gesture from its deadline through the final exposure.
+for (const style of [0, 1]) {
+  const prefix = style ? 'vrs-u-' : 'vrs-';
+  for (const [index, [ids, durations]] of clips.entries()) {
+    const m = quiet(style);
+    m.nextBlink = m.daily.rubIn = Infinity;
+    const check = (ms, id) => {
+      const pose = m.pose(t + ms);
+      assert.equal(pose.frame, style ? 'daily_hug_rest' : 'daily_plain_rest');
+      const key = keyFor(m, pose, states[pose.frame]);
+      assert.equal(key, prefix + id);
+      used.add(key + '.png');
+    };
+    check(0, 0);
+    let age = m.daily.quietIn;
+    assert(age >= 20000 && age < 40000);
+    check(age - 1, 0);
+    m.daily.delayQuiet = () => (index + 0.5) / 8;
+    assert.equal(ids.length, durations.length);
+    for (const [i, id] of ids.entries()) {
+      assert(durations[i] >= 1000 / 30);
+      check(age, id);
+      age += durations[i];
+      check(age - 1, id);
+    }
+    check(age, 0);
+    assert.equal(m.daily.currentCue, -1);
+    assert(m.daily.quietIn >= 20000 && m.daily.quietIn < 40000);
+    check(age + m.daily.quietIn - 1, 0);
+  }
+}
+assert.equal(used.size, 164);
+for (const name of used) {
+  const data = fs.readFileSync(path.join(dir, 'assets', name));
+  assert.equal(digest.createHash('sha256').update(data).digest('hex'), hashes[name], name);
+}
+console.log('AsaiShun: 164 idle images, four ear clips and a 26-frame tail in both poses passed.');
+// A pending blink must wait for the wag. Pausing freezes the same drawing,
+// and switching to the cushion cancels the remainder instead of replaying it.
+{
+  const m = quiet(0);
+  const due = t + m.daily.quietIn;
+  m.nextBlink = due + 40;
+  m.daily.delayQuiet = () => 0.99;
+  m.pose(t);
+  m.pose(due);
+  assert.equal(m.daily.cel, 7);
+  m.togglePause(due + 10);
+  m.pose(due + 5010);
+  assert.equal(m.daily.cel, 7);
+  m.togglePause(due + 5010);
+  assert.equal(m.pose(due + 5065).frame, 'daily_plain_rest');
+  assert.equal(m.daily.cel, 8);
+  m.daily.choose(1);
+  assert.equal(m.pose(due + 5066).frame, 'daily_hug_rest');
+  assert.equal(m.daily.cel, 0);
+  assert.equal(m.daily.currentCue, -1);
+}
 for (const style of [0,1,2]) {
   const e = quiet(style), all = new Set();
   for (let ms=0; ms<=240000; ms+=33) {
@@ -81,7 +125,10 @@ for (const style of [0,1,2]) {
     assert(!pose.special && !pose.companion && !pose.hanging);
     all.add(pose.frame);
   }
-  const expected = names.filter(k => style===2 || k.startsWith(style ? 'daily_hug_' : 'daily_plain_'));
+  // Legacy up/down states remain registered, but the host now selects
+  // the full tail sequence while the engine reports the rest state.
+  const expected = names.filter(k => !/^daily_(plain|hug)_(up|down)$/.test(k) &&
+    (style===2 || k.startsWith(style ? 'daily_hug_' : 'daily_plain_')));
   assert.deepEqual([...all].sort(), expected.sort());
 }
 const e = quiet(0);
@@ -147,4 +194,4 @@ for (let i=0; i<101; i++) {
   assert(returned, 'Nuzzle must fit before first companion');
   assert(m.pose(deadline).companion);
 }
-console.log('AsaiShun: all 16 idle frames, mode changes, nuzzle, pause, sleep, companions and specials passed.');
+console.log('AsaiShun: 16 registered daily frames, mode changes, nuzzle, pause, sleep, companions and specials passed.');
